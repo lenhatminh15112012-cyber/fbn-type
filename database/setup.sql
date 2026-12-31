@@ -2,8 +2,9 @@
 begin;
 create schema if not exists mb;
 revoke all on schema mb from public, anon, authenticated;
-create table mb.teachers (id uuid primary key references auth.users on delete cascade);
+create table mb.teachers (id uuid primary key references auth.users on delete cascade, is_owner boolean not null default false);
 create table mb.exams (
+ revision bigint not null default 1,
  code text primary key default upper(left(replace(gen_random_uuid()::text,'-',''),10)),
  title text not null check(length(title) between 1 and 100),
  class_name text not null check(length(class_name)<=24),
@@ -123,16 +124,19 @@ begin
  end if;
  select * into e from mb.exams a where a.code=k for update;
  if not found then raise exception 'Không tìm thấy phần thi.'; end if;
+ if op in ('save','toggle','archive') and data->>'revision' is distinct from e.revision::text then
+  raise exception 'Phòng thi đã thay đổi. Hãy làm mới danh sách và kiểm tra lại trước khi lưu.';
+ end if;
  case op
  when 'save' then
   if exists(select 1 from mb.entries b where b.code=k) then
    raise exception 'Đã có học sinh vào thi. Hãy tạo bản sao để sửa đề.';
   end if;
-  update mb.exams set title=btrim(data->>'title'),class_name=upper(btrim(data->>'class_name')),
+  update mb.exams set revision=revision+1,title=btrim(data->>'title'),class_name=upper(btrim(data->>'class_name')),
    seconds=(data->>'seconds')::int,passage=normalize(btrim(data->>'passage'),NFC)
    where code=k returning * into e;
  when 'toggle' then
-  update mb.exams set archived=false, active=(data->>'active')::boolean where code=k returning * into e;
+  update mb.exams set revision=revision+1,archived=false, active=(data->>'active')::boolean where code=k returning * into e;
  when 'results' then
   select coalesce(jsonb_agg((to_jsonb(b)-'ticket') order by b.started desc),'[]'::jsonb)
    into out_data from mb.entries b where b.code=k;
@@ -142,7 +146,7 @@ begin
   if not found then raise exception 'Hãy làm mới để kiểm tra lượt thi hiện tại.'; end if;
  when 'archive' then
   if e.active then raise exception 'Hãy đóng phòng trước khi lưu trữ.'; end if;
-  update mb.exams set archived=coalesce((data->>'archived')::boolean,true) where code=k returning * into e;
+  update mb.exams set revision=revision+1,archived=coalesce((data->>'archived')::boolean,true) where code=k returning * into e;
  else raise exception 'Yêu cầu không hợp lệ.';
  end case;
  return to_jsonb(e);
@@ -181,7 +185,7 @@ language plpgsql security invoker set search_path='' as $$
 declare s mb.students;
 begin
  select * into s from mb.students where student=new.student;
- if found and mb.student_match(s,new.fullname,new.class_name) is not true then
+ if not found or mb.student_match(s,new.fullname,new.class_name) is not true then
   raise exception 'Thông tin chưa khớp hoặc tài khoản đã khóa. Hãy liên hệ giáo viên.';
  end if;
  return new;
@@ -486,7 +490,7 @@ grant execute on function public.mb_arena(text,jsonb) to anon;
 grant execute on function public.mb_cup_admin(text,jsonb) to authenticated;
 notify pgrst,'reload schema';
 
--- Code-only access is limited to practice. A study ticket never authorizes an arena turn.
+-- Match the full name and student ID for practice. Class confirmation is separate for competitions.
 create table mb.study_progress(
  student text primary key references mb.students(student) on delete cascade,
  ticket uuid unique, expires timestamptz,
@@ -510,8 +514,9 @@ begin
  if op in ('register','login') then
   sid:=upper(btrim(data->>'student'));
   if sid is null or sid !~ '^[A-Z0-9_.-]{1,32}$' then raise exception 'Mã học sinh không hợp lệ.'; end if;
+  pupil:=normalize(btrim(regexp_replace(data->>'fullname','[[:space:]]+',' ','g')),NFC);
+  if (length(pupil) between 1 and 100) is not true then raise exception 'Hãy nhập họ và tên đã đăng ký.'; end if;
   if op='register' then
-   pupil:=normalize(btrim(regexp_replace(data->>'fullname','[[:space:]]+',' ','g')),NFC);
    grade:=upper(normalize(btrim(regexp_replace(data->>'class_name','[[:space:]]+',' ','g')),NFC));
    if (length(pupil) between 1 and 100 and length(grade) between 1 and 24) is not true then
     raise exception 'Kiểm tra lại họ tên và lớp.';
@@ -519,8 +524,8 @@ begin
    insert into mb.students(student,fullname,class_name) values(sid,pupil,grade) on conflict(student) do nothing;
    if not found then raise exception 'Mã HS đã được đăng ký. Hãy chọn Đăng nhập hoặc liên hệ giáo viên.'; end if;
   end if;
-  update mb.students set last_login=clock_timestamp(),logins=logins+1 where student=sid and active returning * into s;
-  if not found then raise exception 'Mã HS chưa được đăng ký hoặc đã bị khóa.'; end if;
+  update mb.students set last_login=clock_timestamp(),logins=logins+1 where student=sid and active and lower(fullname)=lower(pupil) returning * into s;
+  if not found then raise exception 'Họ tên hoặc mã HS chưa khớp, hoặc tài khoản đã bị khóa.'; end if;
   insert into mb.study_progress(student,ticket,expires) values(sid,gen_random_uuid(),now()+interval '8 hours')
    on conflict(student) do update set ticket=excluded.ticket,expires=excluded.expires returning * into rec;
   return jsonb_build_object('local_id',s.local_id,'study_token',rec.ticket,'best',rec.best,'recent',rec.recent);
@@ -528,9 +533,9 @@ begin
  token:=(data->>'token')::uuid;
  select x.* into s from mb.students x join mb.study_progress p using(student)
   where p.ticket=token and p.expires>now() and x.active for share of x;
- if not found then raise exception 'Phiên học đã hết. Hãy đăng nhập lại bằng mã HS.'; end if;
+ if not found then raise exception 'Phiên học đã hết. Hãy đăng nhập lại bằng họ tên và mã HS.'; end if;
  select * into rec from mb.study_progress where student=s.student and ticket=token for update;
- if not found then raise exception 'Hãy đăng nhập lại bằng mã HS.'; end if;
+ if not found then raise exception 'Hãy đăng nhập lại bằng họ tên và mã HS.'; end if;
  if op='logout' then
   update mb.study_progress set ticket=null,expires=null where student=s.student;
   return '{}'::jsonb;
@@ -571,5 +576,40 @@ create function public.mb_study(op text,data jsonb) returns jsonb
 language sql security invoker set search_path='' as $$select mb.study(op,data)$$;
 revoke all on function mb.study(text,jsonb),public.mb_study(text,jsonb) from public,anon,authenticated;
 grant execute on function mb.study(text,jsonb),public.mb_study(text,jsonb) to anon;
+-- Membership is scoped to the current project. Only the primary account may delegate access.
+create function mb.teacher_team(op text,data jsonb) returns jsonb
+language plpgsql security definer set search_path='' as $$
+declare caller uuid:=auth.uid(); manager boolean; target_id uuid; addr text; members jsonb;
+begin
+ select is_owner into manager from mb.teachers where id=caller for share;
+ if not found then raise exception 'Tài khoản chưa được cấp quyền quản trị.'; end if;
+ if op is distinct from 'list' then
+  if not manager then raise exception 'Chỉ quản trị chính mới được thay đổi quyền.'; end if;
+  addr:=lower(btrim(data->>'email'));
+  if (length(addr) between 3 and 254) is not true then raise exception 'Hãy kiểm tra địa chỉ email.'; end if;
+  if op='grant' then
+   select u.id into target_id from auth.users u
+    where lower(u.email)=addr and u.email_confirmed_at is not null and u.deleted_at is null
+      and (u.banned_until is null or u.banned_until<=now()) and not u.is_anonymous and not u.is_sso_user
+    for share;
+   if not found then raise exception 'Chưa có tài khoản đang hoạt động với email đã xác nhận. Hãy kiểm tra người dùng trong Supabase.'; end if;
+   insert into mb.teachers(id,is_owner) values(target_id,false) on conflict(id) do nothing;
+   if not found then raise exception 'Tài khoản này đã có quyền quản trị.'; end if;
+  elsif op='revoke' then
+   delete from mb.teachers t using auth.users u
+    where u.id=t.id and t.id=(data->>'id')::uuid and lower(u.email)=addr and t.id<>caller and not t.is_owner;
+   if not found then raise exception 'Không thể thu hồi quyền này. Hãy làm mới danh sách.'; end if;
+  else raise exception 'Yêu cầu không hợp lệ.';
+  end if;
+ end if;
+ select coalesce(jsonb_agg(jsonb_build_object('email',u.email,'id',t.id,'owner',t.is_owner,'me',t.id=caller)
+       order by t.is_owner desc,u.email),'[]'::jsonb) into members
+ from mb.teachers t join auth.users u on u.id=t.id where manager or t.id=caller;
+ return jsonb_build_object('owner',manager,'members',members,'total',(select count(*) from mb.teachers));
+end $$;
+create function public.mb_teacher_team(op text,data jsonb) returns jsonb
+language sql security invoker set search_path='' as $$select mb.teacher_team(op,data)$$;
+revoke all on function mb.teacher_team(text,jsonb),public.mb_teacher_team(text,jsonb) from public,anon,authenticated;
+grant execute on function mb.teacher_team(text,jsonb),public.mb_teacher_team(text,jsonb) to authenticated;
 notify pgrst,'reload schema';
 commit;

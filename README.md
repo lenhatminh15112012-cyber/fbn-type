@@ -1,6 +1,17 @@
 # Mực Bay · Luyện gõ 10 ngón và thi đánh máy
 
-[Mở trang luyện gõ](https://lenhatminh15112012-cyber.github.io/fbn-type/) · [30 bài học](https://lenhatminh15112012-cyber.github.io/fbn-type/#lessons) · [Dự thi](https://lenhatminh15112012-cyber.github.io/fbn-type/#exam) · [Quản trị](https://lenhatminh15112012-cyber.github.io/fbn-type/#admin)
+[Giới thiệu Mực Bay](https://lenhatminh15112012-cyber.github.io/fbn-type/) · [30 bài học](https://lenhatminh15112012-cyber.github.io/fbn-type/#lessons) · [Dự thi](https://lenhatminh15112012-cyber.github.io/fbn-type/#exam) · [Quản trị](https://lenhatminh15112012-cyber.github.io/fbn-type/#admin)
+
+## Bắt đầu
+
+Trang đầu giới thiệu cách đặt tay, 30 bài luyện gõ tiếng Việt và các vòng thi đấu. Chọn **Đăng nhập học sinh** hoặc **Đăng ký** để học. Giáo viên chọn **Quản trị giáo viên** ở góc trên bên phải để đăng nhập bằng email và mật khẩu riêng.
+
+## Nhiều giáo viên cùng quản trị
+
+1. Quản trị chính mở [Quản trị](https://lenhatminh15112012-cyber.github.io/fbn-type/#admin) → **Quản trị viên**. Với đồng nghiệp chưa có tài khoản, dùng liên kết **Người dùng Supabase** trong trang này để tạo tài khoản riêng và xác nhận email.
+2. Nhập email đã xác nhận và chọn **Cấp quyền quản trị**. Kiểm tra đúng địa chỉ rồi xác nhận. Mỗi giáo viên có thể đăng nhập ở một máy riêng và cùng quản lý học sinh, đề thi, giải đấu và kết quả của tất cả các lớp.
+3. Dùng **Làm mới** để xem thay đổi của đồng nghiệp. Nếu hai người cùng sửa một đề, thao tác lưu trên phiên bản cũ sẽ bị chặn. Hãy giữ lại nội dung cần dùng, quay về danh sách và mở lại đề mới nhất.
+4. Chỉ quản trị chính xem danh sách giáo viên và có thể **Thu hồi quyền**. Quyền quản lý bị chặn từ lần gọi máy chủ tiếp theo. Dữ liệu đã tải về máy và các đề thi đã tạo vẫn được giữ lại.
 
 ## Cách đặt tay
 
@@ -8,16 +19,16 @@
 
 ## Luyện tập tự do
 
-Ai cũng có thể luyện gõ ngay. Chọn tiếng Việt, không dấu hoặc tiếng Anh trong 30 giây, 60 giây, 2 phút hoặc 5 phút. Bật bộ gõ tiếng Việt trên thiết bị khi cần. Bàn phím ảo gợi ý phím cơ sở và ngón tay. Đồng hồ bắt đầu từ ký tự đầu tiên. WPM tính bằng số ký tự đúng mỗi phút chia 5.
+Sau khi đăng nhập, chọn **Luyện gõ** để tập tự do. Chọn tiếng Việt, không dấu hoặc tiếng Anh trong 30 giây, 60 giây, 2 phút hoặc 5 phút. Bật bộ gõ tiếng Việt trên thiết bị khi cần. Bàn phím ảo gợi ý phím cơ sở và ngón tay. Đồng hồ bắt đầu từ ký tự đầu tiên. WPM tính bằng số ký tự đúng mỗi phút chia 5.
 
 **Hành trình** có 6 chặng, mỗi chặng gồm 5 bài. Hoàn thành bài với độ chính xác từ 80%, 90% hoặc 98% để nhận 1, 2 hoặc 3 sao. Sau mỗi lượt, trang kết quả gợi ý một bài ôn theo nhóm lỗi thường gặp trong phần đã gõ sau khi sửa. Với lượt chính xác, trang gợi ý hoàn thành bài hoặc tăng dần tốc độ. Phần nhận xét được tính trên thiết bị, văn bản luyện gõ không gửi lên máy chủ.
 
 ## Góc học sinh
 
 1. Truy cập [Học sinh](https://lenhatminh15112012-cyber.github.io/fbn-type/#student) → **Đăng ký** và điền **Mã HS, Họ và tên, Lớp**. Nếu giáo viên đã thêm em vào danh sách, bỏ qua đăng ký. Mỗi mã HS chỉ dùng cho một học sinh trên toàn hệ thống.
-2. Chọn **Đăng nhập** và nhập mã HS. Xem số bài, số sao và chọn **Học tiếp** để đến bài đầu tiên chưa đạt sao. [Tiến bộ](https://lenhatminh15112012-cyber.github.io/fbn-type/#progress) hiển thị tối đa 30 lượt gần nhất, gồm ngày giờ, tốc độ, độ chính xác, thời gian và số sao.
-3. Sau khi đăng nhập, sao tốt nhất của từng bài và 30 kết quả gần nhất được đồng bộ với Supabase. Tiến độ cũ của cùng tài khoản trên trình duyệt được gộp khi đăng nhập. Nếu mất mạng, đăng nhập lại trên chính máy đó khi có mạng. Lịch sử khách chỉ lưu trên trình duyệt, có thể xóa trong mục **Tiến bộ** và được tách riêng khỏi tài khoản.
-4. Giữ riêng mã HS. Ai biết mã đều có thể xem và ghi thêm kết quả luyện tập. Đăng nhập chỉ bằng mã không trả về họ tên hoặc lớp. Khi mở phòng thi hoặc giải đấu, em cần xác nhận họ tên và lớp nếu chưa cung cấp trong phiên này. Điểm luyện tập do trình duyệt tính và được tách riêng khỏi điểm thi.
+2. Chọn **Đăng nhập** và điền **Họ và tên** cùng **Mã HS**. Hệ thống kiểm tra cả hai thông tin, giữ nguyên dấu tiếng Việt, bỏ khoảng trắng thừa và không phân biệt chữ hoa, chữ thường. Các liên kết đến bài luyện, tiến bộ, phòng thi và giải đấu đều yêu cầu đăng nhập. Sau khi đăng nhập, em được đưa về đúng trang đã mở.
+3. Chọn **Học tiếp** để mở bài đầu tiên chưa đạt sao. [Tiến bộ](https://lenhatminh15112012-cyber.github.io/fbn-type/#progress) lưu số sao cao nhất từng bài và 30 lượt gần nhất. Nếu mất mạng, đăng nhập lại trên chính máy đó khi có mạng để đồng bộ.
+4. Giữ riêng mã HS. Ai biết cả mã lẫn họ tên đều có thể xem và ghi thêm kết quả luyện tập. Khi thi hoặc thi đấu, xác nhận lớp nếu chưa cung cấp trong phiên này. Điểm luyện tập được tách riêng khỏi điểm thi.
 5. Chọn **Học sinh → Đăng xuất** khi nhường máy. Tải lại trang hoặc mở Quản trị cũng kết thúc phiên trên trang. Phiên đồng bộ có hiệu lực tối đa 8 giờ và được thay thế khi đăng nhập trên máy khác.
 
 ### Quản lý học sinh
@@ -25,7 +36,7 @@ Ai cũng có thể luyện gõ ngay. Chọn tiếng Việt, không dấu hoặc 
 Giáo viên mở [Quản trị](https://lenhatminh15112012-cyber.github.io/fbn-type/#admin) → **Quản lý học sinh** để xem cả tài khoản tự đăng ký, tìm theo tên hoặc mã, lọc theo lớp, sửa thông tin, kiểm tra số lần và lần đăng nhập gần nhất, khóa hoặc mở khóa.
 
 - Chọn **Thêm học sinh** hoặc **Dán từ Excel**. Sao chép đúng 3 cột **Mã HS, Họ và tên, Lớp**, bỏ hàng tiêu đề, tối đa 500 dòng mỗi lần. Định dạng mã là văn bản để giữ số 0 đầu. Trùng mã sẽ hủy cả lần nhập.
-- Khi thi, mã đã đăng ký phải đang hoạt động và thông tin phải khớp danh sách. Mã chưa có trong danh sách vẫn có thể dùng cách đăng ký dự thi cũ. Khóa mã sẽ ngăn đăng nhập, đồng bộ và lượt thi mới. Kết quả cũ và lượt đang thi được giữ nguyên.
+- Mã dự thi phải đã đăng ký, đang hoạt động và khớp thông tin trong danh sách. Khóa mã sẽ ngăn đăng nhập, đồng bộ và lượt thi mới. Kết quả cũ và lượt đang thi được giữ nguyên.
 
 ## Thi đấu vòng tròn
 
@@ -41,7 +52,7 @@ Giáo viên mở [Quản trị](https://lenhatminh15112012-cyber.github.io/fbn-t
 
 ## Phòng thi trên lớp
 
-Học sinh nhập **Mã HS, Họ và tên, Lớp**. Khi dùng liên kết giáo viên gửi, học sinh vào đúng phòng sau khi điền ba ô. Từ trang chủ, học sinh bấm **Vào thi** rồi đăng ký và nhập mã phòng. Thông tin đăng ký được lưu khi bấm **Bắt đầu thi**.
+Học sinh mở liên kết do giáo viên gửi, đăng nhập bằng họ tên và mã HS rồi xác nhận lớp. Nếu chưa có tài khoản, học sinh có thể đăng ký ngay tại liên kết đó. Khi tự vào từ trang chủ, chọn **Vào thi** rồi nhập mã phòng.
 
 Giáo viên đăng nhập ở **Quản trị**, chọn một trong 30 bài mẫu hoặc dán đoạn văn, bài thơ, đặt lớp, thời gian và mở phòng. Trang kết quả cho biết ai đã bắt đầu, ai đã nộp và cho phép tải CSV.
 
@@ -51,15 +62,15 @@ Dữ liệu nằm ở [Supabase của dự án](https://supabase.com/dashboard/p
 
 Mở docs/index.html trên máy có Internet để thử bằng thông tin giả. Phòng thử có tên **Gõ thử · Những giọt nước**, thời gian 180 giây. Lấy mã phòng từ người quản lý. Mỗi lần thi được ghi trên máy chủ. Chỉ gửi liên kết thi cho học sinh trong lớp.
 
-### 1. Tạo tài khoản giáo viên
+### 1. Khởi tạo quản trị chính cho dự án mới
 
 1. Mở [Authentication → Users](https://supabase.com/dashboard/project/axpkrfqywvhairtlkqhc/auth/users). Chọn **Add user → Create new user**, nhập email của mình, đặt mật khẩu riêng và xác nhận tài khoản. Sao chép UID của người vừa tạo. Tắt đăng ký tài khoản công khai nếu dự án chỉ dùng cho trường. Học sinh không cần tài khoản email. Giáo viên tạo danh sách trong mục Quản lý học sinh.
 2. Vào [SQL Editor](https://supabase.com/dashboard/project/axpkrfqywvhairtlkqhc/sql/new). Thay phần giữa hai dấu nháy bằng UID của giáo viên rồi chạy lệnh dưới đây. Quyền này áp dụng cho tất cả phòng thi trong dự án.
 
 ```sql
-insert into mb.teachers (id)
-values ('THAY-BANG-UID-GIAO-VIEN')
-on conflict do nothing;
+insert into mb.teachers (id, is_owner)
+values ('THAY-BANG-UID-GIAO-VIEN', true)
+on conflict (id) do update set is_owner = true;
 ```
 
 3. Vào Quản trị và đăng nhập bằng email và mật khẩu vừa đặt. Không gửi mật khẩu cho người khác.
@@ -87,7 +98,7 @@ Nếu sau khi sửa cấu hình vẫn thấy bản cũ, kiểm tra lần triển
 - Máy chủ chuẩn hóa Unicode NFC rồi so sánh từng ký tự theo vị trí, có phân biệt hoa thường, dấu, khoảng trắng và xuống dòng. Thiếu một ký tự có thể làm sai các vị trí phía sau. Học sinh có thể sửa lỗi trước khi nộp.
 - Độ chính xác bằng số ký tự đúng chia số đã gõ, nhân 100. Khi chưa gõ gì, chỉ số này bằng 0. Tốc độ bằng số ký tự đúng nhân 60 chia số giây đã dùng, tính tối thiểu một giây. Xem cả độ dài đề và số ký tự đã gõ để phân biệt bài ngắn với bài hoàn chỉnh.
 - Đồng hồ máy chủ quyết định hạn nộp. Máy học sinh tự gửi khi hết giờ. Hệ thống chấp nhận thêm 12 giây để truyền bài qua mạng, thời gian tính điểm tối đa bằng thời lượng đề. Chỉ lưu số liệu tổng hợp của bài làm, không lưu nội dung đã gõ hay lịch sử từng phím.
-- Mỗi phòng dùng một mã HS duy nhất cho mỗi học sinh. Nếu mã chỉ duy nhất trong từng lớp, hãy tạo phòng riêng từng lớp. Học sinh tự khai danh tính. Mã phòng và chặn dán văn bản không xác minh được người ngồi máy. Dùng trong lớp có giám sát, đối chiếu danh sách và quản lý liên kết. Tránh dùng cho kỳ thi quan trọng cần xác minh danh tính hoặc chống gian lận chặt chẽ.
+- Mỗi học sinh dùng một mã duy nhất trên toàn hệ thống. Họ tên, mã HS và lớp không đủ xác minh người đang gõ trong một kỳ thi quan trọng. Giáo viên nên giám sát và đối chiếu danh sách khi cần.
 - Tên học sinh, mã, lớp, thời điểm và điểm số được gửi đến dự án Supabase đã cấu hình. Giáo viên cần tuân thủ quy định của trường về việc thu thập, sử dụng và lưu giữ dữ liệu. Không tải CSV lên kho công khai.
 
 ## Kiểm thử dành cho người phát triển

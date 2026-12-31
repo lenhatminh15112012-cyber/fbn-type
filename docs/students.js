@@ -24,7 +24,7 @@ function studentFields(s = {}, edit = false) {
   );
 }
 const studyCall = (op, data) => rpc("study", { op, data });
-function showStudent(register = false, initial = "") {
+function showStudent(register = false, initial = {}) {
   if (signedStudent) {
     const s = signedStudent;
     const { best } = s.progress;
@@ -32,11 +32,12 @@ function showStudent(register = false, initial = "") {
     const next = lessons.findIndex((_, i) => !best[i + 1]) + 1;
     render(`<section class="sheet account stack">
       <div class="row"><img src="mascot.svg" alt=""><div><span class="pill ok">Đã đăng nhập</span>
-       <h1>${s.fullname ? esc(s.fullname) : "Mã HS " + esc(s.student)}</h1>${s.fullname ? `<p>${esc(s.student)} · Lớp ${esc(s.class_name)}</p>` : ""}</div></div>
+       <h1>${esc(s.fullname)}</h1><p>Mã HS ${esc(s.student)}${s.class_name ? ` · Lớp ${esc(s.class_name)}` : ""}</p></div></div>
       <div class="journey-summary"><div class="row between"><b>${done}/30 bài hoàn thành</b><span>★ ${Object.values(best).reduce((n, v) => n + v, 0)}/90</span></div>
       <progress value="${done}" max="30" aria-label="Số bài hoàn thành"></progress>
       <p>${next ? `Bài ${next} · ${esc(lessons[next - 1][0])}` : "Em đã hoàn thành cả 30 bài!"}</p></div>
       <a class="btn primary wide" href="#lesson-${next || 1}">${next ? (done ? "Học tiếp" : "Bắt đầu học") : "Ôn lại"} ${icon("arrow")}</a>
+      <a class="btn light" href="#home">${icon("keys")}Luyện gõ tự do</a>
       <div class="split"><a class="btn light" href="#lessons">${icon("map")}Hành trình</a><a class="btn light" href="#progress">${icon("chart")}Tiến bộ</a></div>
       <div class="split"><a class="btn light" href="#exam">${icon("card")}Vào phòng thi</a><a class="btn light" id="myArena" href="#arena">${icon("cup")}Thi đấu</a></div>
       <small id="syncNotice" role="status">${esc(s.notice)}</small>
@@ -50,48 +51,68 @@ function showStudent(register = false, initial = "") {
     };
     return;
   }
-  const values = { student: initial };
+  const title = register ? "Đăng ký học sinh" : "Đăng nhập học sinh";
   render(`<section class="landing student-login">
-    <div class="hero"><div><h1>Góc học sinh<br><span>Mực Bay</span></h1><p>Tiếp tục hành trình luyện gõ trên mọi máy.</p></div><img src="mascot.svg" alt=""></div>
+    <div class="hero"><div><h1>Góc học sinh<br><span>Mực Bay</span></h1><p>Lưu từng bước tiến bộ và học tiếp trên mọi máy.</p></div><img src="mascot.svg" alt=""></div>
     <form class="card ticket stack" autocomplete="off">
     <div class="login-choice"><button type="button" id="signIn" aria-pressed="${!register}">Đăng nhập</button><button id="signUp" type="button" aria-pressed="${register}">Đăng ký</button></div>
-    <h2>${register ? "Đăng ký học sinh" : "Đăng nhập học sinh"}</h2>
-    <p class="muted">${register ? "Chỉ đăng ký một lần. Nếu giáo viên đã thêm em vào danh sách, hãy chọn Đăng nhập." : "Nhập mã HS đã đăng ký để xem tiến độ và học tiếp."}</p>
-    ${register ? studentFields(values) : field("Mã HS", "student", "card", "Nhập mã học sinh", 32, values)}
+    <h2>${title}</h2>
+    <p class="muted">${register ? "Nếu thầy cô đã thêm em vào danh sách lớp, hãy chọn Đăng nhập." : "Nhập đúng họ tên có dấu và mã HS đã đăng ký."}</p>
+    ${field("Họ và tên", "fullname", "user", "Nhập họ và tên", 100, initial)}
+    ${field("Mã HS", "student", "card", "Nhập mã học sinh", 32, initial)}
+    ${register ? field("Lớp", "class_name", "class", "Ví dụ 6A1", 24, initial) : ""}
     ${errBox}<button type="submit" class="primary wide">${register ? "Tạo tài khoản" : "Đăng nhập"} ${icon("arrow")}</button>
-    <small>${register ? "Giáo viên quản lý mã HS, họ tên và lớp của em. " : ""}Ai biết mã HS cũng có thể xem và ghi thêm kết quả luyện tập. Hãy giữ riêng mã của em.</small>
-    <a class="guest" href="#home">Luyện tự do với tư cách khách</a>
+    <small>${register ? "Giáo viên quản lý mã HS, họ tên và lớp của em. " : ""}Giữ riêng mã HS và đăng xuất khi dùng xong máy chung.</small>
+    <a class="guest" href="#welcome">Về trang giới thiệu</a>
     </form></section>`);
   const change = (mode) => {
-    if (mode !== register) showStudent(mode, $("[name=student]").value);
+    if (mode === register || $("form [type=submit]").disabled) return;
+    const values = Object.fromEntries(new FormData($("main form")));
+    if (["#student", "#register"].includes(location.hash))
+      history.replaceState(null, "", mode ? "#register" : "#student");
+    showStudent(mode, values);
   };
   $("#signUp").onclick = () => change(true);
   $("#signIn").onclick = () => change(false);
   bindForm(async (f) => {
-    const student = val(f, "student").toUpperCase();
+    const student = val(f, "student").toUpperCase(),
+      fullname = val(f, "fullname");
     if (!/^[A-Z0-9_.-]{1,32}$/.test(student))
       throw Error("Mã HS chỉ gồm chữ cái A–Z, số, dấu chấm, gạch ngang hoặc gạch dưới.");
-    const s = register ? detailsFrom(f) : { student };
+    if (!fullname) throw Error("Hãy nhập họ và tên đã đăng ký.");
+    const s = register ? detailsFrom(f) : { student, fullname };
     const info = await studyCall(register ? "register" : "login", s);
     if (!f.isConnected) return;
     if (!info?.study_token) throw Error("Không thể xác nhận đăng nhập.");
     signedStudent = { ...s, local_id: info.local_id, study_token: info.study_token };
     practice.restore(signedStudent, info);
+    if (location.hash === "#register") history.replaceState(null, "", "#student");
     route();
   });
 }
-// A code-only session can never enter a match or disclose a classmate's identity.
+// Ask only for the missing class when entering a scored activity.
 function verifyStudent(destination) {
   const s = signedStudent;
-  render(`<form class="card center stack"><h2>Xác nhận trước khi thi</h2><p class="muted">Nhập họ tên và lớp đã đăng ký cho mã HS của em.</p>
- ${studentFields(s, true)}${errBox}<button type="submit" class="primary wide">Tiếp tục ${icon("arrow")}</button><a class="btn light" href="#student">Về góc học sinh</a></form>`);
-  bindForm(async (form) => {
-    const identity = detailsFrom(form);
+  async function verify(grade) {
+    const identity = studentDetails(s.student, s.fullname, grade);
     const info = await studyCall("verify", { ...identity, token: s.study_token });
-    if (!form.isConnected || s !== signedStudent) return;
+    if (s !== signedStudent) return false;
     Object.assign(s, identity, { arena_token: info.arena_token });
-    destination();
-  });
+    return true;
+  }
+  if (s.arena_token) return destination();
+  render(`<form class="card center stack"><h2>Xác nhận trước khi thi</h2>
+   <p class="note">${esc(s.fullname)} · ${esc(s.student)}</p>
+   <p class="muted">Xác nhận lớp đã đăng ký để vào phòng thi và giải đấu của em.</p>
+   ${field("Lớp", "class_name", "class", "Ví dụ 6A1", 24, s)}
+   ${errBox}<button type="submit" class="primary wide">Tiếp tục ${icon("arrow")}</button>
+   <a class="btn light" href="#student">Về góc học sinh</a></form>`);
+  const form = $("main form");
+  const proceed = async () => {
+    if ((await verify(val(form, "class_name"))) && form.isConnected) destination();
+  };
+  bindForm(proceed);
+  if (s.class_name) form.requestSubmit();
 }
 async function rosterRequest(op = "list", data = {}) {
   return request("/rest/v1/rpc/mb_roster", { op, data }, true);

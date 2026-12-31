@@ -1,0 +1,270 @@
+.entrance nav.row {
+  height: 74px;
+  flex-wrap: nowrap;
+  width: min(1140px, 90%);
+}
+.entrance #role {
+  color: #2943a4;
+  border-color: #b7c8ef;
+}
+.entrance #role svg {
+  display: block;
+}
+.entrance main:has(.student-login) {
+  padding-block: 36px;
+}
+.opening main {
+  padding-block: clamp(30px, 5vh, 62px);
+}
+.opening footer {
+  padding-top: 6px;
+}
+.welcome {
+  width: 100%;
+  max-width: 1100px;
+  margin: auto;
+}
+.intro {
+  display: grid;
+  grid-template-columns: 1.03fr 1fr;
+  gap: 18px;
+  align-items: center;
+}
+.intro-copy {
+  padding-block: 14px;
+}
+.intro h1 {
+  font-size: clamp(42px, 4.65vw, 66px);
+  font-weight: 800;
+  line-height: 1.21;
+  letter-spacing: -0.05em;
+}
+.intro h1 span {
+  position: relative;
+  color: #3858dc;
+  white-space: nowrap;
+}
+.intro h1 span:after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 1%;
+  background: #ffce49;
+  height: 10px;
+  transform: rotate(-2deg);
+  border-radius: 80% 25% 50% 30%;
+  z-index: -1;
+}
+.intro p {
+  font-size: clamp(16px, 1.36vw, 19px);
+  line-height: 1.72;
+  margin: 22px 0 26px;
+  max-width: 520px;
+  color: #42567a;
+}
+.welcome-mascot {
+  width: 100%;
+  height: auto;
+}
+.entry-actions .btn {
+  font-size: 16px;
+  padding: 13px 21px;
+}
+.entry-actions .light {
+  box-shadow: 0 3px #dbe4f7;
+}
+.intro small {
+  display: block;
+  font-size: 13px;
+  margin-top: 18px;
+}
+.tour {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: clamp(25px, 6vh, 68px) 0 0;
+  padding: 26px 0;
+  list-style: none;
+  border: 1px solid #ccdaf4;
+  background: white;
+  border-radius: 24px;
+  box-shadow: 0 5px 0 #dae4f8;
+}
+.tour li {
+  display: flex;
+  align-items: flex-start;
+  gap: 15px;
+  padding-inline: clamp(15px, 2vw, 32px);
+}
+.tour li + li {
+  border-left: 1px solid #dce4f5;
+}
+.tour li > span {
+  display: grid;
+  place-items: center;
+  flex: none;
+  height: 48px;
+  width: 48px;
+  color: #395ade;
+  background: #eaf0ff;
+  border-radius: 15px;
+}
+.tour li:nth-child(2) > span {
+  background: #dcf8f1;
+  color: #037b68;
+}
+.tour li:nth-child(3) > span {
+  background: #fff1cf;
+  color: #ad5908;
+}
+.tour svg {
+  width: 25px;
+  height: 25px;
+}
+.tour h2 {
+  font-size: 19px;
+  margin-bottom: 6px;
+}
+.tour p,
+.team-member p {
+  font-size: 14px;
+  color: #4c5e7e;
+}
+.team {
+  max-width: 800px;
+  margin: auto;
+}
+.team .sheet {
+  padding: 28px;
+}
+.team h2 {
+  font-size: 22px;
+}
+.team-member {
+  border-top: 1px solid var(--line);
+  padding-top: 15px;
+}
+.team-member .grow {
+  overflow-wrap: anywhere;
+  min-width: min(100%, 220px);
+}
+.team-member button {
+  color: #b52e40;
+}
+.team .study-link,
+dialog b {
+  overflow-wrap: anywhere;
+}
+.team .study-link {
+  text-decoration: underline;
+}
+@media (max-width: 960px) {
+  .intro {
+    grid-template-columns: 1.13fr 1fr;
+    gap: 6px;
+  }
+  .tour li {
+    display: block;
+  }
+  .tour li > span {
+    margin-bottom: 12px;
+  }
+  .entry-actions .btn {
+    padding: 12px 14px;
+    font-size: 15px;
+  }
+}
+@media (max-width: 760px) {
+  .entrance nav.row {
+    height: 64px;
+  }
+  .entrance main:has(.student-login) {
+    padding-block: 24px;
+  }
+  .opening main {
+    padding-block: 18px 28px;
+  }
+  .intro {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    text-align: center;
+  }
+  .intro-copy {
+    display: contents;
+  }
+  .intro h1 {
+    font-size: clamp(32px, 8.3vw, 44px);
+  }
+  .intro p {
+    font-size: 15px;
+    line-height: 1.6;
+    margin: 14px auto 18px;
+  }
+  .intro small {
+    font-size: 12px;
+    max-width: 380px;
+    margin: 14px auto 0;
+  }
+  .welcome-mascot {
+    order: -1;
+    width: min(55vw, 245px);
+    margin-bottom: 8px;
+  }
+  .entry-actions {
+    justify-content: center;
+    gap: 9px;
+  }
+  .entry-actions .btn {
+    padding: 11px 13px;
+    font-size: 14px;
+  }
+  .tour {
+    display: block;
+    padding: 0 18px;
+    max-width: 490px;
+    margin: 25px auto 0;
+  }
+  .tour li {
+    display: flex;
+    padding: 17px 0;
+    gap: 12px;
+  }
+  .tour li + li {
+    border-left: none;
+    border-top: 1px solid var(--line);
+  }
+  .tour li > span {
+    height: 40px;
+    width: 40px;
+    border-radius: 12px;
+  }
+  .tour h2 {
+    font-size: 17px;
+    margin: 0 0 4px;
+  }
+  .tour p {
+    font-size: 13px;
+  }
+  .team .sheet {
+    padding: 18px;
+  }
+  .team h2 {
+    font-size: 19px;
+  }
+}
+@media (max-width: 380px) {
+  .entrance #role {
+    font-size: 12px;
+    gap: 4px;
+    padding: 7px;
+  }
+  .entrance #role svg {
+    width: 16px;
+  }
+  .entry-actions .btn {
+    padding: 10px;
+    font-size: 13px;
+  }
+  .entry-actions svg {
+    display: none;
+  }
+}

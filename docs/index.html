@@ -11,28 +11,30 @@
     <script defer src="config.js"></script>
     <script defer src="api.js"></script>
     <script defer src="lessons.js?v=5"></script>
-    <link rel="stylesheet" href="placement.css?v=6" />
-    <script defer src="placement.js?v=6"></script>
-    <script defer src="coach.js?v=6"></script>
-    <script defer src="practice.js?v=6"></script>
-    <script defer src="students.js?v=6"></script>
-    <link rel="stylesheet" href="students.css?v=6" />
+    <link rel="stylesheet" href="placement.css?v=7" />
+    <script defer src="placement.js?v=7"></script>
+    <script defer src="coach.js?v=7"></script>
+    <script defer src="practice.js?v=7"></script>
+    <script defer src="students.js?v=7"></script>
+    <link rel="stylesheet" href="students.css?v=7" />
     <link rel="stylesheet" href="arena.css?v=4" />
-    <script defer src="arena.js?v=6"></script>
-    <script defer src="app.js?v=6"></script>
+    <script defer src="arena.js?v=7"></script>
+    <link rel="stylesheet" href="entry.css?v=7" />
+    <script defer src="team.js?v=7"></script>
+    <script defer src="app.js?v=7"></script>
   </head>
   <body>
     <header>
       <nav class="row">
-        <a class="brand row" href="#home"><img src="logo.svg" width="43" height="43" alt="" />Mực Bay</a>
-        <div class="tabs row">
+        <a class="brand row" href="#welcome"><img src="logo.svg" width="43" height="43" alt="" />Mực Bay</a>
+        <div class="tabs row" hidden>
           <a class="btn" href="#home">Luyện gõ</a><a class="btn" href="#lessons">Hành trình</a
           ><a class="btn" href="#progress">Tiến bộ</a
           ><a class="btn" id="studentLink" href="#student">Học sinh</a
           ><a class="btn" id="arenaLink" href="#arena">Thi đấu</a>
         </div>
-        <span class="grow"></span><button class="plain" id="help">Hướng dẫn</button
-        ><a class="btn primary" id="examLink" href="#exam">Vào thi</a
+        <span class="grow"></span><button class="plain" id="help" hidden>Hướng dẫn</button
+        ><a class="btn primary" id="examLink" hidden href="#exam">Vào thi</a
         ><a class="btn light" id="role" href="#admin">Quản trị</a>
       </nav>
     </header>
