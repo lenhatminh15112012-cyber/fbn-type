@@ -19,6 +19,8 @@ create function auth.uid() returns uuid language sql as $$select '${uid}'::uuid$
   const errors = [];
   const origin = "https://school.test/muc-bay/";
   const args = {
+    mb_arena: ["op", "data"],
+    mb_cup_admin: ["op", "data"],
     mb_roster: ["op", "data"],
     mb_student_login: ["sid", "pupil", "grade"],
     mb_room: ["room"],
@@ -47,7 +49,7 @@ create function auth.uid() returns uuid language sql as $$select '${uid}'::uuid$
       if (u.pathname === "/auth/v1/token") return route.fulfill({ json: { access_token: "test" } });
       const func = path.basename(u.pathname),
         body = req.postDataJSON();
-      if (func === "mb_admin" || func === "mb_roster")
+      if (func === "mb_admin" || func === "mb_roster" || func === "mb_cup_admin")
         assert.equal(req.headers().authorization, "Bearer test");
       assert.equal(req.headers().apikey, "sb_publishable_test");
       const params = args[func].map((k) =>
@@ -177,6 +179,49 @@ create function auth.uid() returns uuid language sql as $$select '${uid}'::uuid$
     await teacher.waitForSelector("[data-lock]");
     await teacher.click("#rooms");
     console.log("OK: roster, Excel paste, login, room identity, private local progress, logout, lock");
+    await teacher.click("#manageCups");
+    await teacher.click("#newCup");
+    await teacher.fill("[name=title]", "Cúp gõ nhanh");
+    await teacher.selectOption("#source", "custom");
+    await teacher.fill("[name=passage]", "Nắng mới");
+    await teacher.selectOption("#cupClass", "6A2");
+    await teacher.click("#selectAll");
+    await teacher.click("[type=submit]");
+    await teacher.waitForSelector("#closeStage");
+    const compete = async (student, name, answer) => {
+      const p = await open(origin + "#arena");
+      await p.click(".arena a[href='#student']");
+      await p.fill("[name=student]", student);
+      await p.fill("[name=fullname]", name);
+      await p.fill("[name=class_name]", "6A2");
+      await p.click("#studentLink");
+      await p.click("[type=submit]");
+      await p.click("#myArena");
+      await p.click("[data-cup]");
+      await p.click("[data-play]");
+      await p.click("#accept");
+      await p.fill("#answer", answer);
+      await p.click("#finish");
+      await p.click("#accept");
+      await p.waitForSelector("#backCup");
+      return p;
+    };
+    const firstPlayer = await compete("002", "Ngọc Mai", "Nắng mới");
+    const other = await compete("003", "Vũ Nam", "Nắng mơi");
+    await other.waitForSelector("#overall");
+    await firstPlayer.click("#reloadCup");
+    await firstPlayer.waitForSelector("#overall");
+    await teacher.click("#reloadCup");
+    await teacher.waitForSelector("#overall");
+    assert.match(await teacher.textContent(".champion"), /Ngọc Mai/);
+    assert.equal(await teacher.textContent("#overall tbody tr:nth-child(2) .errors"), "1");
+    assert.equal(await teacher.textContent("#overall tbody tr:first-child .hits"), "8");
+    assert.doesNotMatch(await other.textContent("#overall"), /Ngọc Mai/);
+    await firstPlayer.close();
+    await other.close();
+    await teacher.click("#backCup");
+    await teacher.click("#toAdmin");
+    console.log("OK: create, match, two logins, standings, name privacy, winner, hit/error counts");
     await teacher.click("#new");
     await teacher.selectOption("#pickLesson", "15");
     assert.equal(await teacher.inputValue("[name=title]"), "Thơ bốn dòng");

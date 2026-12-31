@@ -30,12 +30,13 @@ function showStudent() {
       <div class="row"><img src="mascot.svg" alt=""><div><span class="pill ok">Đã đăng nhập</span><h1>${esc(s.fullname)}</h1><p>Mã HS <b>${esc(s.student)}</b> · Lớp <b>${esc(s.class_name)}</b></p></div></div>
       <a class="btn primary wide" href="#lessons">${icon("map")}Học gõ 10 ngón ${icon("arrow")}</a>
       <div class="split"><a class="btn light" href="#home">${icon("keys")}Luyện tự do</a><a class="btn light" href="#exam">${icon("cup")}Vào phòng thi</a></div>
+      <a class="btn light" id="myArena" href="#arena">${icon("cup")}Thi đấu cùng lớp</a>
       <a class="btn light" href="#progress">${icon("chart")}Tiến bộ của em trên máy này</a>
       <p class="note">Em hãy đăng xuất trước khi nhường máy cho bạn. Tải lại trang hoặc mở Quản trị cũng sẽ kết thúc phiên học.</p>
       <button id="studentOut" class="light">Đăng xuất</button>
     </section>`);
     $("#studentOut").onclick = () => {
-      signedStudent = null;
+      arena.logout();
       route();
       toast("Đã đăng xuất học sinh.");
     };
@@ -55,7 +56,7 @@ function showStudent() {
     const info = await rpc("student_login", { sid: s.student, pupil: s.fullname, grade: s.class_name });
     if (!f.isConnected) return;
     if (!info?.local_id) throw Error("Không thể xác nhận đăng nhập.");
-    signedStudent = { ...s, local_id: info.local_id };
+    signedStudent = { ...s, local_id: info.local_id, arena_token: info.arena_token };
     route();
   });
 }

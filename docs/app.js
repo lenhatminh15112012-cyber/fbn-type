@@ -90,17 +90,19 @@ $("#help").setAttribute("aria-label", "Hướng dẫn");
 $("#help").innerHTML = icon("help");
 $("#help").title = "Hướng dẫn";
 $("#help").onclick = () =>
-  location.hash === "#student"
-    ? popup(
-        "Góc học sinh",
-        "<p>Nhập mã, họ tên và lớp đúng theo danh sách giáo viên đã tạo. Nếu không đăng nhập được, hãy nhờ giáo viên kiểm tra mã và lớp trong mục Quản lý học sinh.</p><p>Sau khi đăng nhập, bấm Vào thi để dùng ngay thông tin đã nhập. Chọn Học sinh rồi Đăng xuất khi học xong.</p>",
-      )
-    : document.body.classList.contains("learning")
-      ? practice.help()
-      : popup(
-          "Hướng dẫn",
-          `<p><b>1. Đăng ký</b><br>Nhập mã học sinh, họ tên và lớp theo danh sách của giáo viên.</p><p><b>2. Vào phòng</b><br>Dùng liên kết hoặc mã phòng giáo viên cung cấp. ${demo ? "Mã mẫu là <b>MUCBAY</b>. Chỉ dùng thông tin giả để thử." : ""}</p><p><b>3. Làm bài</b><br>Bật bộ gõ tiếng Việt. Gõ đúng từng vị trí, kể cả dấu cách và xuống dòng. Bấm Nộp bài hoặc chờ hết giờ. Mỗi mã HS có một lượt trong mỗi phòng.</p><p class="note">Giáo viên vào Quản trị để tạo đề, chia sẻ phòng và xem kết quả.</p>`,
-        );
+  location.hash === "#arena"
+    ? arena.help()
+    : location.hash === "#student"
+      ? popup(
+          "Góc học sinh",
+          "<p>Nhập mã, họ tên và lớp đúng theo danh sách giáo viên đã tạo. Nếu không đăng nhập được, hãy nhờ giáo viên kiểm tra mã và lớp trong mục Quản lý học sinh.</p><p>Sau khi đăng nhập, bấm Vào thi để dùng ngay thông tin đã nhập. Chọn Học sinh rồi Đăng xuất khi học xong.</p>",
+        )
+      : document.body.classList.contains("learning")
+        ? practice.help()
+        : popup(
+            "Hướng dẫn",
+            `<p><b>1. Đăng ký</b><br>Nhập mã học sinh, họ tên và lớp theo danh sách của giáo viên.</p><p><b>2. Vào phòng</b><br>Dùng liên kết hoặc mã phòng giáo viên cung cấp. ${demo ? "Mã mẫu là <b>MUCBAY</b>. Chỉ dùng thông tin giả để thử." : ""}</p><p><b>3. Làm bài</b><br>Bật bộ gõ tiếng Việt. Gõ đúng từng vị trí, kể cả dấu cách và xuống dòng. Bấm Nộp bài hoặc chờ hết giờ. Mỗi mã HS có một lượt trong mỗi phòng.</p><p class="note">Giáo viên vào Quản trị để tạo đề, chia sẻ phòng và xem kết quả.</p>`,
+          );
 $("#status").className = online ? "online" : "";
 $("#status").textContent = demo
   ? "Bản dùng thử · Chỉ lưu trên trình duyệt này"
@@ -170,7 +172,7 @@ async function ready(code) {
     }
   };
 }
-function typeExam(e, start) {
+function typeExam(e, start, duel = null) {
   const p = chars(e.passage);
   render(`<div class="card stack exam">
  <div class="row between wrap"><h2>${esc(e.title)}</h2><div class="time row">${icon("time")}<span id="clock"></span></div></div>
@@ -230,9 +232,10 @@ function typeExam(e, start) {
     btn.disabled = true;
     btn.textContent = "Đang nộp…";
     try {
-      const result = await submitExam(e.ticket, finalText);
+      const result = duel ? await duel.submit(finalText) : await submitExam(e.ticket, finalText);
       running = false;
-      resultsStudent(result, e.title);
+      if (duel) duel.done(result);
+      else resultsStudent(result, e.title);
     } catch (err) {
       busy = false;
       btn.disabled = false;
@@ -250,7 +253,8 @@ function typeExam(e, start) {
             () => {
               running = false;
               person = {};
-              home();
+              if (duel) duel.exit();
+              else home();
             },
           );
         $(".exam").append(exit);
@@ -315,7 +319,7 @@ async function dashboard(items) {
   const all = items;
   items = all.filter((e) => !!e.archived === archivedView);
   render(`<section class="stack"><div class="row between wrap"><h1>${archivedView ? "Phòng đã lưu trữ" : "Quản lý phần thi"}</h1>
- <div class="row actions wrap">${online ? `<button class="light" id="manageStudents">${icon("class")}Quản lý học sinh</button>` : ""}<button class="light" id="archives">${archivedView ? "Về quản lý" : "Lưu trữ (" + all.filter((e) => e.archived).length + ")"}</button><button class="light" id="logout">Đăng xuất</button><button class="primary" id="new">${icon("plus")}Tạo phần thi</button></div></div>
+ <div class="row actions wrap">${online ? `<button class="light" id="manageCups">${icon("cup")}Giải đấu</button><button class="light" id="manageStudents">${icon("class")}Quản lý học sinh</button>` : ""}<button class="light" id="archives">${archivedView ? "Về quản lý" : "Lưu trữ (" + all.filter((e) => e.archived).length + ")"}</button><button class="light" id="logout">Đăng xuất</button><button class="primary" id="new">${icon("plus")}Tạo phần thi</button></div></div>
  <p class="muted">Gửi liên kết hoặc mã phòng cho học sinh. Khi đóng phòng, những em đang thi vẫn có thể nộp bài.</p>
  ${errBox}<div class="list">${
    items
@@ -343,6 +347,7 @@ async function dashboard(items) {
     dashboard(all).catch(showError);
   };
   $("#logout").onclick = teacherLogout;
+  if ($("#manageCups")) $("#manageCups").onclick = () => arena.open(true);
   if ($("#manageStudents")) $("#manageStudents").onclick = (e) => loadRoster(e.currentTarget);
   $("#new").onclick = () => editor();
   $(".list").onclick = async (ev) => {
@@ -539,15 +544,19 @@ async function report(e) {
 Object.assign(icons, practice.icons);
 document
   .querySelectorAll(".tabs a,#examLink")
-  .forEach((a, i) => a.insertAdjacentHTML("afterbegin", icon(["keys", "map", "chart", "user", "cup"][i])));
+  .forEach((a, i) =>
+    a.insertAdjacentHTML("afterbegin", icon(["keys", "map", "chart", "user", "cup", "card"][i])),
+  );
 function route() {
   if (running) return;
   practice.stop();
+  arena.stop();
   const page = location.hash.slice(1) || (linked ? "exam" : "home");
-  const learning = !["exam", "admin", "student"].includes(page);
+  const learning = !["exam", "admin", "student", "arena"].includes(page);
   document.body.classList.toggle("learning", learning);
   adminView = page === "admin";
-  if (adminView) signedStudent = null;
+  if (adminView && signedStudent) arena.logout();
+  $("#arenaLink").hidden = !online;
   $("#studentLink").hidden = !online;
   $("#studentLink").classList.toggle("connected", !!signedStudent);
   $("#studentLink").title = signedStudent ? "Góc học sinh · Đăng xuất" : "Đăng nhập học sinh";
@@ -569,6 +578,10 @@ function route() {
       '<div class="card center stack"><h2>Chưa thiết lập phòng thi</h2><p>Quản trị viên cần điền địa chỉ Supabase và Publishable key trong docs/config.js theo hướng dẫn cài đặt.</p></div>',
     );
     return;
+  }
+  if (page === "arena" && online) {
+    $("#status").textContent = "Mực Bay · Thi đấu";
+    return arena.open();
   }
   if (page === "student" && online) {
     $("#status").textContent = "Mực Bay · Góc học sinh";

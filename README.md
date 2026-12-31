@@ -17,6 +17,18 @@ Ai cũng có thể luyện gõ ngay. Chọn tiếng Việt, không dấu hoặc 
 5. Các liên kết thi cũ vẫn hoạt động. Mã đã đăng ký phải khớp danh sách và đang mở khi bắt đầu thi. Mã chưa nằm trong danh sách vẫn có thể tham gia theo cách đăng ký dự thi trước đây. Khóa một mã sẽ chặn đăng nhập và lượt thi mới của mã đó. Kết quả cũ và lượt thi đang làm không đổi. Không tự động lấy thông tin từ các bài thi trước làm tài khoản học sinh.
 
 
+## Thi đấu vòng tròn
+
+1. Trong [Quản trị](https://lenhatminh15112012-cyber.github.io/fbn-type/#admin), tạo danh sách học sinh trước. Vào **Giải đấu → Tạo giải**. Chọn các em đang hoạt động, thời gian 30–600 giây mỗi lượt và văn bản tự nhập, bài mẫu hoặc bộ 6 đoạn văn luân phiên.
+2. Bấm **Chia bảng và mở giải** để bốc thăm và chia đều 2–96 học sinh vào 1–12 bảng, mỗi bảng 2–12 em. Các em chỉ nhìn thấy những giải mình được chọn. Mỗi cặp cùng bảng gặp nhau đúng một lần. Cả hai gõ cùng văn bản và có cùng thời lượng, có thể bắt đầu riêng.
+3. Học sinh đăng nhập ở **Học sinh** rồi chọn [Thi đấu](https://lenhatminh15112012-cyber.github.io/fbn-type/#arena), vào giải và chọn đối thủ. Mỗi em chỉ mở một lượt tại một thời điểm. Mở lại lượt vẫn dùng mốc giờ ban đầu, phần đang gõ dở không lưu. Đăng nhập trên máy khác sẽ thay phiên thi đấu trước đó. Nếu làm mới trang, cần đăng nhập lại.
+4. Máy chủ so từng ký tự theo vị trí sau khi sửa và chuẩn hóa Unicode. Đúng nhiều hơn thắng, tiếp đến ít sai hơn rồi thời gian ngắn hơn. Bằng nhau cả ba chỉ số thì hòa. Thắng 3 điểm, hòa 1, thua 0. Bài trống hoặc lượt bị bỏ tính thua, cả hai cùng bỏ đều nhận 0 điểm. Độ chính xác bằng số ký tự đúng chia cho số ký tự đã gõ. Ký tự chưa gõ không tính lỗi.
+5. Khi mọi lượt đã xong, người đứng đầu mỗi bảng có bài hợp lệ tự động vào chung kết vòng tròn. Điểm chung kết tính lại từ đầu. Đồng điểm xét tổng đúng, tổng sai, tổng thời gian rồi thứ tự bốc thăm. Nếu chỉ có một bảng hoặc chỉ một bảng có bài hợp lệ thì xếp hạng trực tiếp. Khi có em vắng, giáo viên có thể **Chốt vòng** để tính bỏ các lượt chưa mở. Chỉ chốt sau khi mọi lượt đang gõ đã kết thúc.
+6. Xem kết quả từng cặp, điểm từng vòng và bảng chung cuộc ngay trong giải. Chung cuộc ưu tiên người vào chung kết theo kết quả vòng này, sau đó xếp những em còn lại theo thứ hạng trong bảng, điểm trung bình mỗi trận và các chỉ số phụ. Các chỉ số đúng, sai và chính xác ở bảng chung cuộc cộng dồn cả giải. Học sinh xem tên rút gọn và số bốc thăm của đối thủ. Giáo viên xem đủ họ tên, mã và lớp.
+
+Đây là hoạt động thi đua trong lớp. Ba thông tin đăng nhập có thể được người khác biết. Giáo viên nên giám sát trực tiếp khi cần xác nhận người thi và việc tự gõ. Máy chủ lưu các chỉ số thi đấu, không lưu câu trả lời của học sinh.
+
+
 ## Phòng thi trên lớp
 
 Học sinh nhập **Mã HS, Họ và tên, Lớp**. Khi dùng liên kết giáo viên gửi, học sinh vào đúng phòng sau khi điền ba ô. Từ trang chủ, học sinh bấm **Vào thi** rồi đăng ký và nhập mã phòng. Thông tin đăng ký được lưu khi bấm **Bắt đầu thi**.
@@ -76,6 +88,7 @@ Dùng Node.js 22 trở lên. Kiểm thử mô phỏng Auth và API tại máy, c
 npm install --no-save @electric-sql/pglite@0.6.4 playwright
 npx playwright install chromium
 node tests/check.mjs
+node tests/arena.mjs
 node tests/browser.cjs
 ```
 

@@ -1,0 +1,229 @@
+.arena {
+  margin: auto;
+  max-width: 1050px;
+}
+.arena .sheet {
+  padding: 26px;
+  min-width: 0;
+}
+.cupHero {
+  background: linear-gradient(112deg, #20389d, #465fed 70%, #739aff);
+  border-radius: 24px;
+  padding: 24px 4%;
+  color: #fff;
+  box-shadow: 0 4px 0 #182e8d;
+  overflow: hidden;
+  min-height: 156px;
+}
+.cupHero img {
+  width: min(230px, 28%);
+  transform: rotate(-4deg);
+  margin: -15px 0;
+}
+.cupHero b {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  color: #ffe394;
+  font-size: 13px;
+  letter-spacing: 2px;
+}
+.cupHero h1 {
+  margin: 6px 0;
+  font-weight: 800;
+}
+.cupHero p {
+  color: #e7eeff;
+}
+.arena .join {
+  width: min(100%, 610px);
+  margin: 16px auto;
+}
+.scoring {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.scoring span,
+.champion {
+  color: #086851;
+  background: #daf9ef;
+  padding: 7px 14px;
+  border-radius: 10px;
+  font-size: 14px;
+}
+.scoring span:nth-child(2) {
+  background: #ebf0ff;
+  color: #3454cc;
+}
+.scoring span:last-child {
+  background: #fff0ed;
+  color: #a83c3c;
+}
+.scoring b {
+  margin-left: 5px;
+}
+.cupCard h2 {
+  font-size: 23px;
+}
+.cupCard h3 {
+  margin: 8px 0 4px;
+}
+.cupCard .pill {
+  padding: 5px 11px;
+}
+.cupCard p,
+.arena .join p {
+  color: var(--muted);
+}
+.cupCard .pair {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.cupCard .pair p {
+  font-size: 14px;
+}
+.cupCard small,
+#pickPlayers small {
+  display: block;
+}
+.champion {
+  color: #734312;
+  background: #fff3ca;
+  font-size: 18px;
+  font-weight: 700;
+  flex-wrap: wrap;
+}
+.champion svg {
+  color: #b87305;
+}
+.cupCard .mine {
+  background: #eff4ff;
+}
+.cupCard .hits {
+  color: #067859;
+  font-weight: 700;
+}
+.cupCard .errors {
+  color: #bc4040;
+  font-weight: 700;
+}
+.cupCard td:nth-child(2) {
+  font-weight: 600;
+}
+.cupCard td small {
+  font-weight: 400;
+}
+.cupForm {
+  max-width: 790px;
+  width: 100%;
+  margin: auto;
+}
+#pickPlayers {
+  max-height: 270px;
+  overflow: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+  gap: 7px;
+}
+#pickPlayers label {
+  display: flex;
+  gap: 10px;
+  background: #f6f9ff;
+  border: 1px solid #dce5f5;
+  border-radius: 12px;
+  padding: 10px;
+  cursor: pointer;
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+#pickPlayers input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--blue);
+  flex: none;
+}
+#pickPlayers label:has(:checked) {
+  border-color: var(--blue);
+  background: #eaf0ff;
+}
+#myArena {
+  background: #fff6d9;
+  border-color: #efcc73;
+  color: #845000;
+}
+nav .tabs {
+  margin-left: 6px;
+  gap: 0;
+}
+nav .tabs .btn {
+  padding-inline: 10px;
+}
+@media (min-width: 866px) and (max-width: 1100px) {
+  nav .tabs svg {
+    display: none;
+  }
+  nav .tabs .btn {
+    padding-inline: 6px;
+  }
+  nav.row {
+    width: 97%;
+    gap: 4px;
+  }
+  nav .tabs {
+    margin-left: 0;
+  }
+}
+@media (max-width: 760px) {
+  nav .tabs .btn {
+    padding-inline: 2px;
+    font-size: clamp(10px, 2.95vw, 14px);
+  }
+  nav .tabs svg {
+    display: none;
+  }
+  nav .tabs {
+    margin-left: 0;
+  }
+  .arena .sheet {
+    padding: 17px;
+  }
+  .arena .row.wrap > button,
+  .arena .btn {
+    padding: 9px 10px;
+    font-size: 13px;
+  }
+  .cupHero {
+    padding: 17px;
+    gap: 4px;
+    min-height: 130px;
+  }
+  .cupHero img {
+    width: 25%;
+  }
+  .cupHero h1 {
+    font-size: 23px;
+  }
+  .cupHero p {
+    font-size: 13px;
+  }
+  .arena h2 {
+    font-size: 21px;
+  }
+  .scoring span {
+    padding: 7px 10px;
+    font-size: 13px;
+  }
+  .arena .table {
+    margin-inline: -12px;
+  }
+  .arena td,
+  .arena th {
+    padding: 9px;
+    font-size: 13px;
+  }
+  .arena .controls {
+    gap: 5px;
+  }
+}

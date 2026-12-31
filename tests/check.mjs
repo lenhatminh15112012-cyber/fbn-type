@@ -71,7 +71,7 @@ await db.exec("set role anon");
 await assert.rejects(enter("001", "Minh Ánh"), /chưa khớp/);
 await assert.rejects(enter("001", "Minh Anh", "6B"), /chưa khớp/);
 const login = await enter();
-assert.deepEqual(Object.keys(login), ["local_id"]);
+assert.deepEqual(Object.keys(login).sort(), ["arena_token", "local_id"]);
 await db.exec("set role authenticated");
 assert.equal((await roster("list"))[0].logins, 1);
 await roster("status", { student: "001", active: false });
