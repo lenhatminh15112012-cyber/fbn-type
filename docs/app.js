@@ -95,7 +95,7 @@ $("#help").onclick = () =>
     : location.hash === "#student"
       ? popup(
           "Góc học sinh",
-          "<p>Nhập mã, họ tên và lớp đúng theo danh sách giáo viên đã tạo. Nếu không đăng nhập được, hãy nhờ giáo viên kiểm tra mã và lớp trong mục Quản lý học sinh.</p><p>Sau khi đăng nhập, bấm Vào thi để dùng ngay thông tin đã nhập. Chọn Học sinh rồi Đăng xuất khi học xong.</p>",
+          "<p>Đăng ký một lần bằng mã HS, họ tên và lớp. Nếu giáo viên đã tạo tài khoản, em có thể đăng nhập ngay bằng mã HS.</p><p>Khi thi hay thi đấu, em cần xác nhận thêm họ tên và lớp. Chọn Học sinh rồi Đăng xuất khi học xong.</p>",
         )
       : document.body.classList.contains("learning")
         ? practice.help()
@@ -115,6 +115,7 @@ function field(title, name, k, placeholder, max, values = person, locked = false
 }
 function home() {
   adminView = false;
+  if (signedStudent && !signedStudent.fullname) return verifyStudent(home);
   if (signedStudent) {
     const { student, fullname, class_name } = signedStudent;
     person = { student, fullname, class_name };
@@ -567,7 +568,9 @@ function route() {
     else a.removeAttribute("aria-current");
   }
   $("#status").textContent = learning
-    ? "Mực Bay · Tiến bộ luyện gõ chỉ lưu trên trình duyệt này"
+    ? signedStudent
+      ? "Mực Bay · Mã HS " + signedStudent.student
+      : "Luyện với tư cách khách · Tiến bộ chỉ lưu trên trình duyệt này"
     : examStatus;
   person = {};
   currentCode = "";

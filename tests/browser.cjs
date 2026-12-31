@@ -19,6 +19,7 @@ create function auth.uid() returns uuid language sql as $$select '${uid}'::uuid$
   const errors = [];
   const origin = "https://school.test/muc-bay/";
   const args = {
+    mb_study: ["op", "data"],
     mb_arena: ["op", "data"],
     mb_cup_admin: ["op", "data"],
     mb_roster: ["op", "data"],
@@ -71,28 +72,51 @@ create function auth.uid() returns uuid language sql as $$select '${uid}'::uuid$
   try {
     const guest = await open(origin);
     const field = "#practiceInput";
-    await guest.waitForSelector("#handPanel");
+    await guest.waitForSelector(".keyboard .handMap");
     assert.equal(await guest.locator(".fingertip").count(), 10);
+    for (const [width, height] of [
+      [390, 844],
+      [1366, 768],
+    ]) {
+      await guest.setViewportSize({ width, height });
+      await guest.waitForTimeout(400);
+      assert.ok(
+        await guest.evaluate(() => {
+          const center = (node) => {
+            const { x, y, width, height } = node.getBoundingClientRect();
+            return { x: x + width / 2, y: y + height / 2 };
+          };
+          return (
+            document.body.scrollWidth <= innerWidth &&
+            Array.from(document.querySelectorAll(".handMap .fingertip")).every((nail) => {
+              const i = nail.parentNode.dataset.finger;
+              const key = document.querySelector(
+                '.cap.rest[data-finger="' + i + '"],.cap[data-finger="8"]',
+              );
+              const { left, right, top, bottom } = key.getBoundingClientRect(),
+                { x, y } = center(nail);
+              return left <= x && x <= right && top <= y && y <= bottom;
+            })
+          );
+        }),
+      );
+    }
     await guest.click("#trialStart");
     await guest.keyboard.type("x");
-    assert.match(await guest.textContent("#trialHint"), /Thử lại/);
+    assert.match(await guest.textContent("#finger"), /Thử lại/);
     for (const key of "fjdksla; ") {
-      assert.equal(
-        await guest.textContent(".seat.marked .keyLetter"),
-        key === " " ? "Cách" : key.toUpperCase(),
-      );
       assert.equal(await guest.locator(".marked .fingertip").count(), key === " " ? 2 : 1);
       assert.equal(await guest.textContent(".lit"), key === " " ? "Space" : key.toUpperCase());
       await guest.keyboard.type(key);
     }
-    assert.match(await guest.textContent("#trialHint"), /Đúng cả 9/);
+    assert.match(await guest.textContent("#toast"), /Đúng cả 9/);
     assert.equal(await guest.inputValue(field), "");
     assert.equal(await guest.textContent("#remaining"), "01:00");
     assert.equal(await guest.isVisible("#end"), false);
     assert.equal(await guest.evaluate(() => localStorage.getItem("mucbay.practice.v2")), null);
     await guest.click("#placementToggle");
+    assert.equal(await guest.isVisible(".keyboard .handMap"), false);
     await guest.click('[data-limit="30"]');
-    assert.equal(await guest.isVisible("#handPanel"), false);
     await guest.selectOption("#language", "en");
     await guest.click("#change");
     await guest.keyboard.type("ax");
@@ -110,24 +134,43 @@ create function auth.uid() returns uuid language sql as $$select '${uid}'::uuid$
     });
     await guest.waitForSelector("#retry");
     assert.equal(await guest.isVisible("header"), true);
+    assert.equal(await guest.isVisible("#suggestion"), true);
+    assert.deepEqual(
+      await guest.evaluate(() =>
+        [
+          ["ma", "má"],
+          ["nghĩ", "nghỉ"],
+          ["a", "A"],
+          ["ab", "a b"],
+          ["f", "j"],
+          ["d", "đ"],
+          ["9", "8"],
+          ["Mới", "Mới"],
+        ].map(
+          ([typed, expected]) =>
+            practiceAdvice(chars(typed), chars(expected), score(typed, expected, 5)).lesson,
+        ),
+      ),
+      [7, 8, 11, 12, 1, 6, 21, 10],
+    );
     await guest.click("#retry");
     await guest.click('a[href="#lessons"]');
     assert.equal(await guest.locator(".track a").count(), 30);
     await guest.click('[href="#lesson-1"]');
     assert.equal(await guest.textContent(".lit"), "F");
-    await guest.waitForSelector("#handPanel");
+    await guest.waitForSelector(".keyboard .handMap");
     await guest.click("#trialStart");
     await guest.keyboard.press("Escape");
     await guest.click("#placementToggle");
     await guest.keyboard.type("ff");
-    assert.equal(await guest.isVisible("#handActions"), false);
+    assert.equal(await guest.isVisible("#trialStart"), false);
     assert.equal(await guest.textContent(".lit"), "Space");
     await guest.click("#placementToggle");
-    assert.equal(await guest.textContent(".seat.marked .keyLetter"), "Cách");
+    assert.equal(await guest.locator(".marked .fingertip").count(), 2);
     await guest.focus(field);
     await guest.keyboard.type(" ");
-    assert.equal(await guest.textContent(".seat.marked .keyLetter"), "J");
-    assert.match(await guest.textContent("#handCue"), /Ngón trỏ phải/);
+    assert.equal(await guest.textContent(".lit"), "J");
+    assert.match(await guest.textContent("#finger"), /Ngón trỏ phải/);
     for (let i = 1; i <= 30; i++) {
       if (i > 1) await guest.click(".result a.primary");
       const passage = await guest.evaluate((i) => lessons[i - 1][3], i);
@@ -179,20 +222,24 @@ create function auth.uid() returns uuid language sql as $$select '${uid}'::uuid$
     await teacher.waitForSelector("tbody tr:nth-child(3)");
     const account = await open(origin + "#student");
     await account.fill("[name=student]", "001");
+    assert.equal(await account.locator("form input").count(), 1);
+    await account.click("[type=submit]");
+    await account.waitForSelector("#studentOut");
+    assert.doesNotMatch(await account.textContent("main"), /Nguyễn Minh Anh/);
+    await account.click("#examLink");
     await account.fill("[name=fullname]", "Nguyễn   Minh Anh");
     await account.fill("[name=class_name]", "6a1");
     await account.click("[type=submit]");
     await account.getByText(/Thông tin chưa khớp/).waitFor();
     await account.fill("[name=class_name]", "6a3");
     await account.click("[type=submit]");
-    await account.waitForSelector("#studentOut");
-    await account.click("#examLink");
     await account.waitForSelector("[name=code]");
     assert.match(await account.textContent(".note"), /Nguyễn Minh Anh · 001 · Lớp 6A3/);
     await account.click(".tabs a[href='#lessons']");
     await account.click(".track a[href='#lesson-1']");
     await account.fill("#practiceInput", await account.evaluate(() => lessons[0][3]));
     await account.waitForSelector(".result");
+    await account.getByText("Đã lưu tiến độ theo mã HS.").waitFor();
     await account.click("#studentLink");
     await account.click("#studentOut");
     await account.click(".tabs a[href='#progress']");
@@ -224,11 +271,11 @@ create function auth.uid() returns uuid language sql as $$select '${uid}'::uuid$
       const p = await open(origin + "#arena");
       await p.click(".arena a[href='#student']");
       await p.fill("[name=student]", student);
-      await p.fill("[name=fullname]", name);
-      await p.fill("[name=class_name]", "6A2");
-      await p.click("#studentLink");
       await p.click("[type=submit]");
       await p.click("#myArena");
+      await p.fill("[name=fullname]", name);
+      await p.fill("[name=class_name]", "6A2");
+      await p.click("[type=submit]");
       await p.click("[data-cup]");
       await p.click("[data-play]");
       await p.click("#accept");
@@ -306,6 +353,36 @@ create function auth.uid() returns uuid language sql as $$select '${uid}'::uuid$
     await teacher.getByRole("button", { name: "Khôi phục" }).click();
     await teacher.click("#archives");
     await teacher.getByText("Đã đóng", { exact: true }).waitFor();
+    const newcomer = await open(origin + "#student");
+    await newcomer.click("#signUp");
+    assert.equal(await newcomer.locator("form input").count(), 3);
+    await newcomer.fill("[name=student]", "SELF007");
+    await newcomer.fill("[name=fullname]", "Minh An");
+    await newcomer.fill("[name=class_name]", "7X");
+    await newcomer.click("form [type=submit]");
+    await newcomer.click(".account a.primary");
+    await newcomer.fill(field, await newcomer.evaluate(() => lessons[0][3]));
+    await newcomer.getByText("Đã lưu tiến độ theo mã HS.").waitFor();
+    await newcomer.click("#studentLink");
+    await newcomer.click("#studentOut");
+    await newcomer.close();
+    const otherMachine = await open(origin + "#student");
+    await otherMachine.fill("[name=student]", "self007");
+    await otherMachine.click("form [type=submit]");
+    assert.match(await otherMachine.textContent(".journey-summary"), /1\/30 bài hoàn thành/);
+    assert.equal(await otherMachine.getAttribute(".account a.primary", "href"), "#lesson-2");
+    await otherMachine.click('.account [href="#progress"]');
+    await otherMachine.waitForSelector(".record");
+    assert.equal(await otherMachine.locator(".record").count(), 1);
+    await otherMachine.click('.tabs a[href="#lessons"]');
+    await otherMachine.click('.track a[href="#lesson-1"]');
+    await otherMachine.fill(field, await otherMachine.evaluate(() => "q" + lessons[0][3].slice(1)));
+    await otherMachine.waitForSelector("#suggestion");
+    assert.equal(await otherMachine.getAttribute("#suggestion", "href"), "#lesson-1");
+    assert.match(await otherMachine.textContent(".coach"), /gõ “q” thay cho “f”/);
+    await otherMachine.click("#suggestion");
+    await otherMachine.waitForSelector(field);
+    console.log("OK: registration, code-only cross-device progress and targeted coaching");
     assert.deepEqual(errors, []);
     console.log(
       "OK: shared room, two browsers, linked registration, manual and automatic submission, results, retake, CSV, archive, restore",

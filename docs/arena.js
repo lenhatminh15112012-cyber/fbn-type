@@ -27,15 +27,21 @@ const arena = (() => {
   const frame = (body) => render(`<section class="arena stack">${body}</section>`);
   function logout() {
     if (signedStudent?.arena_token) call(false, "logout").catch(() => {});
+    const s = signedStudent;
+    if (s?.study_token)
+      Promise.resolve(s.pending)
+        .then(() => studyCall("logout", { token: s.study_token }))
+        .catch(() => {});
     signedStudent = null;
   }
   function open(admin = false) {
     stop();
+    if (!admin && signedStudent && !signedStudent.arena_token) return verifyStudent(() => open());
     if (!admin && !signedStudent) {
       frame(
         hero() +
           `<div class="sheet join stack"><h2>Vào giải của lớp</h2>
-     <p>Đăng nhập bằng mã học sinh, họ tên và lớp để xem những giải giáo viên đã xếp em tham gia.</p>
+     <p>Đăng nhập bằng mã HS, sau đó xác nhận họ tên và lớp để xem giải của em.</p>
      ${points}<div class="row wrap"><a class="btn primary grow" href="#student">Đăng nhập học sinh ${icon("arrow")}</a><button id="rules" class="light">Thể lệ</button></div></div>`,
       );
       $("#rules").onclick = help;

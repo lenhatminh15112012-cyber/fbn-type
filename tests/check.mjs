@@ -88,4 +88,50 @@ await q("public.mb_start($1,'001','Lan Anh','6A1')", [exam.code]);
 console.log(
   "OK: roster isolation, teacher permissions, duplicate rollback, sign-in, edit, lock, linked exams",
 );
+await db.exec("set role anon");
+const study = (op, data) => q("public.mb_study($1,$2)", [op, JSON.stringify(data)]);
+const sid = { student: "0042" };
+const who = { ...sid, fullname: "Vũ Minh", class_name: "6A" };
+await assert.rejects(q("* from mb.study_progress"), /permission denied/);
+await assert.rejects(study("login", sid), /chưa được/);
+const student1 = await study("register", who);
+assert.ok(student1.study_token);
+await assert.rejects(study("register", { ...who, fullname: "Khác" }), /đã được/);
+const update = {
+  token: student1.study_token,
+  best: { 1: 3, 5: 2 },
+  recent: [
+    {
+      id: 1,
+      stars: 3,
+      elapsed: 16,
+      accuracy: 100,
+      wpm: 36,
+      submitted: new Date().toISOString(),
+      answer: "private text",
+    },
+  ],
+};
+const firstSync = await study("sync", update);
+assert.equal(firstSync.recent.length, 1);
+assert.ok(!JSON.stringify(firstSync).includes("private text"));
+const secondSync = await study("sync", { ...update, best: { 1: 1, 2: 2, 3: 6 } });
+assert.deepEqual(secondSync.best, { 1: 3, 2: 2, 5: 2 });
+assert.equal(secondSync.recent.length, 1);
+const again = await study("login", sid);
+assert.equal(again.fullname, undefined);
+assert.equal(again.class_name, undefined);
+assert.equal(again.arena_token, undefined);
+assert.deepEqual(again.best, secondSync.best);
+assert.equal(again.recent.length, 1);
+await assert.rejects(study("sync", update), /Phiên học/);
+await assert.rejects(study("verify", { token: again.study_token, ...who, fullname: "Khác" }), /chưa khớp/);
+assert.ok((await study("verify", { token: again.study_token, ...who })).arena_token);
+await study("logout", { token: again.study_token });
+await assert.rejects(study("sync", { ...update, token: again.study_token }), /Phiên học/);
+await db.exec("reset role; update mb.students set active=false where student='0042'; set role anon");
+await assert.rejects(study("login", sid), /bị khóa/);
+console.log(
+  "OK: self registration, limited code-only access, progress merge, rollback, verification, lock",
+);
 await db.close();

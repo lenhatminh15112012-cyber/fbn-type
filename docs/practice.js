@@ -53,7 +53,7 @@ const practice = (() => {
     dispose();
     document.body.classList.remove("zen");
   }
-  function read() {
+  function readDevice() {
     try {
       const data = JSON.parse(localStorage.getItem(storageKey()));
       if (
@@ -75,15 +75,78 @@ const practice = (() => {
     } catch {}
     return { recent: [], best: {} };
   }
+  function cache(data) {
+    try {
+      localStorage.setItem(storageKey(), JSON.stringify(data));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  function read() {
+    return signedStudent ? signedStudent.progress : readDevice();
+  }
+  function sync(s, cached) {
+    function status(msg) {
+      s.notice = msg;
+      if (signedStudent === s && $("#syncNotice")) $("#syncNotice").textContent = msg;
+    }
+    status("Đang lưu tiến độ…");
+    const { best, recent } = s.progress;
+    const payload = {
+      token: s.study_token,
+      best,
+      recent: recent.map(({ id, stars, wpm, accuracy, elapsed, submitted }) => ({
+        id,
+        stars,
+        wpm,
+        accuracy,
+        elapsed,
+        submitted,
+      })),
+    };
+    const job = Promise.resolve(s.pending)
+      .then(() => studyCall("sync", payload))
+      .then(() => {
+        if (s.pending === job) status("Đã lưu tiến độ theo mã HS.");
+      })
+      .catch((err) => {
+        if (s.pending === job)
+          status((cached ? "Tiến độ mới chỉ lưu trên máy này. " : "Chưa lưu được tiến độ. ") + err.message);
+      });
+    s.pending = job;
+  }
+  function restore(s, cloud) {
+    const local = readDevice(),
+      best = { ...cloud.best };
+    for (const [k, v] of Object.entries(local.best))
+      if (/^(?:[1-9]|[12][0-9]|30)$/.test(k)) best[k] = Math.max(best[k] || 0, v);
+    const byTime = new Map();
+    for (const r of [...local.recent, ...cloud.recent]) {
+      const at = Date.parse(r.submitted);
+      if (Number.isFinite(at)) byTime.set(at, r);
+    }
+    const recent = [...byTime.entries()]
+      .sort((a, b) => b[0] - a[0])
+      .slice(0, 30)
+      .map((x) => x[1]);
+    s.progress = { recent, best };
+    const stored = cache(s.progress);
+    const dates = new Set(cloud.recent.map((r) => Date.parse(r.submitted)));
+    if (
+      Object.keys(best).some((k) => best[k] !== cloud.best[k]) ||
+      recent.some((r) => !dates.has(Date.parse(r.submitted)))
+    )
+      sync(s, stored);
+    else s.notice = "Tiến độ được đồng bộ theo mã HS.";
+  }
   function save(result) {
     const data = read();
     data.recent = [result, ...data.recent].slice(0, 30);
     if (result.stars) data.best[result.id] = Math.max(data.best[result.id] || 0, result.stars);
-    try {
-      localStorage.setItem(storageKey(), JSON.stringify(data));
-    } catch {
-      toast("Trình duyệt không cho lưu tiến bộ trên máy này.");
-    }
+    const stored = cache(data);
+    if (signedStudent) sync(signedStudent, stored);
+    else if (!stored) toast("Trình duyệt không cho lưu tiến bộ trên máy này.");
   }
   const stars = (n) =>
     `<span class="stars" aria-label="${n} trên 3 sao">${"★".repeat(n)}<span>${"★".repeat(3 - n)}</span></span>`;
@@ -91,7 +154,17 @@ const practice = (() => {
     `<div class="learn-head row"><img src="mascot.svg" alt=""><div class="grow"><h1>${title}</h1><p>${sub}</p></div>${controls}</div>`;
   const number = (n) => String(n).padStart(2, "0");
   const label = (id) => (id ? `Bài ${number(id)} · ${lessons[id - 1][0]}` : "Luyện gõ tự do");
-  const placement = '<section class="sheet" id="placement" aria-label="Cách đặt tay"></section>';
+  function guidePanel() {
+    return `<section id="guide" aria-label="Cách đặt tay trên bàn phím"><div class="row guide-title">${icon("hand")}
+      <b id="finger" role="status">Đặt tay trên hàng cơ sở</b>
+      <button id="trialStart" type="button" title="Gõ thử trước khi bắt đầu, không tính điểm">${icon("keys")}Thử 9 phím</button>
+      <input id="trialKey" type="text" aria-label="Gõ thử phím được tô sáng" aria-describedby="finger" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Gõ thử" hidden>
+      <button type="button" id="trialStop" hidden>Dừng</button>
+      <button type="button" id="placementToggle" aria-pressed="true">${icon("hand")}<span>Ẩn bàn tay</span></button>
+      </div><div class="keyboard" aria-hidden="true">${keyboard()}</div>
+      <p id="restHint">Đặt ngón trỏ lên hai gờ <b>F</b> và <b>J</b>. Tay trái trên <b>A S D F</b>, tay phải trên <b>J K L</b> và <b>phím chấm phẩy</b>. Hai ngón cái ở phím cách.</p>
+      </section>`;
+  }
   function journey() {
     const { best } = read();
     const next = lessons.findIndex((_, i) => !best[i + 1]) + 1;
@@ -101,7 +174,7 @@ const practice = (() => {
         `Đã hoàn thành ${Object.keys(best).length}/30 bài · Chọn bất kỳ bài nào để luyện.`,
         `<a class="btn primary" href="#lesson-${next || 1}">${next ? "Học bài " + number(next) : "Ôn từ đầu"} ${icon("arrow")}</a>`,
       ) +
-        placement +
+        guidePanel() +
         `<div class="tracks">${stages
           .map(
             (stage, i) =>
@@ -115,7 +188,8 @@ const practice = (() => {
           )
           .join("")}</div>`,
     );
-    mountPlacement(!best[1]);
+    const hands = mountPlacement({ preview: guide });
+    dispose = () => hands.disconnect();
   }
   function progress() {
     const { recent, best } = read();
@@ -125,8 +199,8 @@ const practice = (() => {
         `${Object.keys(best).length}/30 bài hoàn thành · ${Object.values(best).reduce((n, v) => n + Number(v), 0)}/90 sao`,
         `<a class="btn primary" href="#lessons">Hành trình ${icon("arrow")}</a>`,
       ) +
-        `<section class="sheet records"><h2>Lượt luyện gần đây</h2><p class="muted">Tối đa 30 lượt trên trình duyệt này. ${signedStudent ? "Kết quả lưu riêng cho mã học sinh đang đăng nhập." : "Người dùng chung máy có thể thấy các kết quả khách."}</p>
-    ${recent.length ? recent.map((r) => `<a class="record" href="${r.id ? "#lesson-" + Number(r.id) : "#home"}"><div><b>${esc(label(Number(r.id) || 0))}</b><br><small>${new Date(r.submitted).toLocaleString("vi-VN")} · ${esc(r.elapsed)} giây</small></div><b>${esc(r.wpm)} WPM</b><span>${esc(r.accuracy)}% đúng</span>${r.id ? stars(r.stars) : "<span></span>"}</a>`).join("") + `<button id="erase" class="light">Xóa tiến bộ trên máy</button>` : `<a class="btn light" href="#home">Luyện lượt đầu tiên ${icon("arrow")}</a>`}</section>`,
+        `<section class="sheet records"><h2>Lượt luyện gần đây</h2><p class="muted">${signedStudent ? `30 lượt gần nhất của mã HS ${esc(signedStudent.student)}. <span id="syncNotice" role="status">${esc(signedStudent.notice)}</span>` : `Kết quả khách chỉ lưu trên trình duyệt này. <a class="study-link" href="#student">Đăng nhập hoặc đăng ký để theo dõi trên nhiều máy →</a>`}</p>
+    ${recent.length ? recent.map((r) => `<a class="record" href="${r.id ? "#lesson-" + Number(r.id) : "#home"}"><div><b>${esc(label(Number(r.id) || 0))}</b><br><small>${new Date(r.submitted).toLocaleString("vi-VN")} · ${esc(r.elapsed)} giây</small></div><b>${esc(r.wpm)} WPM</b><span>${esc(r.accuracy)}% đúng</span>${r.id ? stars(r.stars) : "<span></span>"}</a>`).join("") + (signedStudent ? "" : `<button id="erase" class="light">Xóa tiến bộ trên máy</button>`) : `<a class="btn light" href="#home">Luyện lượt đầu tiên ${icon("arrow")}</a>`}</section>`,
     );
     if ($("#erase"))
       $("#erase").onclick = () =>
@@ -162,7 +236,7 @@ const practice = (() => {
   function keyboard() {
     function cap(key, finger, mod = false) {
       if (finger != null) keys.set(key, { finger, id: keys.size });
-      return `<span class="cap ${mod ? "mod" : ""}" ${finger != null ? `id="key-${keys.get(key).id}" data-finger="${finger}"` : ""}>${esc(key === " " ? "Space" : key.length === 1 ? key.toUpperCase() : key)}</span>`;
+      return `<span class="cap ${mod ? "mod" : ""} ${"asdfjkl;".includes(key) ? "rest" : ""}" ${finger != null ? `id="key-${keys.get(key).id}" data-finger="${finger}"` : ""}><span class="legend">${esc(key === " " ? "Space" : key.length === 1 ? key.toUpperCase() : key)}</span></span>`;
     }
     keys.clear();
     return board
@@ -218,15 +292,16 @@ const practice = (() => {
   function help() {
     popup(
       "Cách luyện gõ",
-      `<p><b>Bắt đầu từ F và J</b><br>Đặt hai ngón trỏ lên gờ của F và J. Ở mỗi tay, dùng cùng một ngón cho các phím cùng màu. Phím xanh đậm là phím cần gõ.</p>
+      `<p><b>Bắt đầu từ F và J</b><br>Đặt hai ngón trỏ lên gờ F và J, hai ngón giữa lên D và K, hai ngón áp út lên S và L, hai ngón út lên A và phím chấm phẩy. Dùng ngón cái cho phím cách. Khum tay nhẹ và đưa ngón về vị trí ban đầu sau mỗi lần gõ. Bấm Thử 9 phím để làm quen mà không tính giờ.</p>
    <p>Bật bộ gõ tiếng Việt trên máy. Với Telex, gõ aw → ă, dd → đ, as → á. Với VNI, gõ a8 → ă, d9 → đ, a1 → á. Có thể sửa bằng Backspace.</p>
    <p>Đồng hồ chạy từ ký tự đầu tiên. WPM tính theo nhóm 5 ký tự đúng mỗi phút. Độ chính xác tính trên văn bản đã gõ sau khi sửa.</p>
+   <p>Sau mỗi lượt, em có thể chọn bài ôn theo lời khuyên trên trang kết quả. Đăng nhập ở mục Học sinh để lưu tiến độ theo mã HS.</p>
    <p>Gõ hết bài trong Hành trình với độ chính xác từ 80%, 90% hoặc 98% để nhận 1, 2 hoặc 3 sao. Thời gian gợi ý chỉ để tham khảo.</p><a class="btn light" href="#lessons">Xem 30 bài học</a>`,
     );
     modal.querySelector("a").onclick = () => modal.close();
   }
 
-  function exercise(id = 0, expandHands) {
+  function exercise(id = 0) {
     const lesson = lessons[id - 1];
     const pool = texts[language];
     const passage = lesson
@@ -244,7 +319,6 @@ const practice = (() => {
           : 'Mới bắt đầu? <a href="#lessons">Học gõ 10 ngón →</a>',
         lesson ? '<a class="btn light" href="#lessons">Tất cả bài học</a>' : settings,
       ) +
-        (id <= 5 ? placement : "") +
         `<section class="sheet trainer">
    <div class="stats row">${metric("time", "Thời gian", "remaining", "00:00")}${metric("gauge", "Tốc độ", "speed", "0 WPM")}${metric("target", "Chính xác", "accuracy", "100%")}${metric("miss", "Lỗi", "mistakes", 0)}
    <div class="tools row"><button id="toggleKeys" aria-label="Bàn phím ảo" title="Ẩn hoặc hiện bàn phím">${icon("keys")}</button><button id="focusMode" aria-label="Chế độ tập trung" title="Chế độ tập trung">${icon("focus")}</button></div></div>
@@ -254,7 +328,7 @@ const practice = (() => {
    <div class="bar row"><span id="prompt" class="row grow"></span><button id="end" class="light" hidden>Kết thúc</button>
    ${lesson ? "" : `<button id="change">${icon("swap")}Đổi bài</button>`}<button id="again">${icon("reset")}Làm lại</button></div>
    </section>
-   <section id="guide"><div class="row guide-title">${icon("hand")}<b id="finger"></b><span class="grow"></span><small>Đặt hai ngón trỏ lên <b>F</b> và <b>J</b></small></div><div class="keyboard" aria-hidden="true">${keyboard()}</div></section>`,
+   ${guidePanel()}`,
     );
     const field = $("#practiceInput"),
       sample = $("#practiceSample");
@@ -269,11 +343,7 @@ const practice = (() => {
       field.focus({ preventScroll: true });
       field.setSelectionRange(field.value.length, field.value.length);
     };
-    const showHandCue = mountPlacement(
-      expandHands ?? (id === 1 || (!id && !read().recent.length)),
-      focus,
-      (key = target[0]) => guide(key),
-    );
+    const hands = mountPlacement({ exercise: true, focus, preview: (key = target[0]) => guide(key) });
     const elapsed = () => (start === null ? 0 : (performance.now() - start) / 1000);
     const getScore = () => {
       const result = score(answer, passage, Math.max(1, lesson ? elapsed() : Math.min(limit, elapsed())));
@@ -292,13 +362,21 @@ const practice = (() => {
       modal.close();
       const r = getScore();
       if (r.typed) save(r);
+      const advice = practiceAdvice(chars(answer), target, r);
       const next = id && id < lessons.length ? `#lesson-${id + 1}` : "#lessons";
       render(`<section class="sheet result stack"><img src="mascot.svg" alt=""><h1>${lesson ? (r.stars ? "Hoàn thành bài " + number(id) : "Kết quả bài " + number(id)) : "Kết quả luyện gõ"}</h1>
        ${lesson ? stars(r.stars) : ""}<p>Gõ đúng <b>${r.correct}/${r.typed}</b> ký tự đã nhập trong ${r.elapsed} giây.${lesson ? ` Bài có ${r.total} ký tự.` : ""}</p>
        <div class="metrics"><div><b>${r.wpm}</b>WPM</div><div><b>${r.speed}</b>Ký tự đúng/phút</div><div><b>${r.accuracy}%</b>Chính xác</div></div>
-       <p class="note">${lesson && !r.stars ? "Gõ hết bài và đạt ít nhất 80% chính xác để nhận sao." : !r.typed ? "Gõ một vài từ để xem tốc độ của bạn." : r.accuracy < 98 ? "Thử gõ chậm lại và sửa lỗi trước khi sang từ tiếp theo." : "Bạn đã gõ rất chính xác. Hãy thử tăng tốc và giữ nhịp đều."}</p>
+       <section class="coach"><h2>${icon("target")} ${esc(advice.topic)}</h2><p>${esc(advice.tip)}</p>
+       <a id="suggestion" href="#lesson-${advice.lesson}">Ôn bài ${number(advice.lesson)} · ${esc(lessons[advice.lesson - 1][0])} ${icon("arrow")}</a></section>
+       ${signedStudent ? `<small id="syncNotice" role="status">${esc(signedStudent.notice)}</small>` : `<a class="guest" href="#student">Đăng nhập để lưu các lượt sau theo mã HS</a>`}
        <div class="row wrap"><button class="light grow" id="retry">${icon("reset")}Luyện lại</button><a class="btn primary grow" href="${next}">${id && id < 30 ? "Bài tiếp theo" : "Hành trình"} ${icon("arrow")}</a></div><a href="#progress">Xem tiến bộ</a>${!id ? '<button id="free">Đổi bài và thời gian</button>' : ""}</section>`);
       $("#retry").onclick = () => exercise(id);
+      if (id === advice.lesson)
+        $("#suggestion").onclick = (e) => {
+          e.preventDefault();
+          exercise(id);
+        };
       if (!id) $("#free").onclick = change;
     }
     function tick() {
@@ -351,7 +429,7 @@ const practice = (() => {
       cursor = sample.children[pos] || sample.lastElementChild;
       cursor.classList.add("caret");
       const nextKey = guide(target[pos] || target.at(-1));
-      if (start !== null && nextKey) showHandCue?.(nextKey);
+      hands.update(nextKey, start !== null);
       scroll();
       hint();
     }
@@ -398,11 +476,13 @@ const practice = (() => {
     }
     toggle();
     $("#toggleKeys").onclick = () => {
+      hands.cancel();
       showKeys = !showKeys;
       toggle();
       focus();
     };
     $("#focusMode").onclick = () => {
+      hands.cancel();
       const zen = document.body.classList.toggle("zen");
       $("#focusMode").setAttribute("aria-pressed", zen);
       $("#focusMode").title = zen ? "Thoát tập trung" : "Chế độ tập trung";
@@ -411,7 +491,7 @@ const practice = (() => {
     };
     const restart = () => {
       stop();
-      exercise(id, !$("#handPanel")?.hidden);
+      exercise(id);
     };
     function change() {
       offset = (offset + 1) % pool.length;
@@ -443,7 +523,10 @@ const practice = (() => {
     });
     const resize = new ResizeObserver(scroll);
     resize.observe(sample);
-    dispose = () => resize.disconnect();
+    dispose = () => {
+      resize.disconnect();
+      hands.disconnect();
+    };
   }
   let dispose = () => {};
   document.addEventListener("keydown", (event) => {
@@ -455,5 +538,5 @@ const practice = (() => {
     if (page === "progress") return progress();
     exercise(lessons[id - 1] ? id : 0);
   }
-  return { icons, open, stop, help };
+  return { icons, open, stop, help, restore };
 })();

@@ -4,33 +4,39 @@
 
 ## Cách đặt tay
 
-Ở đầu trang luyện gõ, trong Hành trình và ở các bài 1–5, mở **Cách đặt tay trên bàn phím** để xem vị trí của cả mười ngón. Chọn **Thử 9 phím** trước khi bắt đầu bài, sau đó gõ từng phím sáng trên sơ đồ. Lượt thử không tính thời gian, điểm hay sao. Mở [Bài 1](https://lenhatminh15112012-cyber.github.io/fbn-type/#lesson-1) để tập hai phím mốc F và J.
+Ở trang Luyện gõ, Hành trình và cả 30 bài học, hai bàn tay nổi trên bàn phím ảo. Đặt hai ngón trỏ lên gờ F và J, các ngón còn lại theo hình. Phím và đầu ngón cần dùng sẽ sáng lên. Chọn **Ẩn bàn tay** khi đã quen. Chọn **Thử 9 phím** trước khi bắt đầu bài, sau đó gõ từng phím sáng trên sơ đồ. Lượt thử không tính thời gian, điểm hay sao. Mở [Bài 1](https://lenhatminh15112012-cyber.github.io/fbn-type/#lesson-1) để tập hai phím mốc F và J.
 
 ## Luyện tập tự do
 
 Ai cũng có thể luyện gõ ngay. Chọn tiếng Việt, không dấu hoặc tiếng Anh trong 30 giây, 60 giây, 2 phút hoặc 5 phút. Bật bộ gõ tiếng Việt trên thiết bị khi cần. Bàn phím ảo gợi ý phím cơ sở và ngón tay. Đồng hồ bắt đầu từ ký tự đầu tiên. WPM tính bằng số ký tự đúng mỗi phút chia 5.
 
-**Hành trình** có 6 chặng, mỗi chặng gồm 5 bài. Hoàn thành bài với độ chính xác từ 80%, 90% hoặc 98% để nhận 1, 2 hoặc 3 sao. **Tiến bộ** lưu sao tốt nhất và 30 kết quả gần đây trong trình duyệt, dùng chung giữa những người sử dụng cùng hồ sơ trình duyệt. Có thể xóa tại đây. Văn bản người tập nhập và kết quả luyện tập không được gửi lên Supabase.
+**Hành trình** có 6 chặng, mỗi chặng gồm 5 bài. Hoàn thành bài với độ chính xác từ 80%, 90% hoặc 98% để nhận 1, 2 hoặc 3 sao. Sau mỗi lượt, trang kết quả gợi ý một bài ôn theo nhóm lỗi thường gặp trong phần đã gõ sau khi sửa. Với lượt chính xác, trang gợi ý hoàn thành bài hoặc tăng dần tốc độ. Phần nhận xét được tính trên thiết bị, văn bản luyện gõ không gửi lên máy chủ.
 
 ## Góc học sinh
 
-1. Vào [Quản trị](https://lenhatminh15112012-cyber.github.io/fbn-type/#admin), đăng nhập bằng tài khoản giáo viên rồi chọn **Quản lý học sinh**.
-2. Chọn **Thêm học sinh** hoặc **Dán từ Excel**. Sao chép đúng 3 cột **Mã HS, Họ và tên, Lớp** theo thứ tự này, bỏ hàng tiêu đề, tối đa 500 dòng mỗi lần. Hãy định dạng mã là văn bản trong Excel để giữ số 0 đầu. Mã duy nhất trên toàn hệ thống. Nếu trùng mã, cả lần nhập sẽ bị hủy.
-3. Gửi [Góc học sinh](https://lenhatminh15112012-cyber.github.io/fbn-type/#student) cho lớp. Học sinh nhập cả ba thông tin khớp danh sách. Ba thông tin này dễ được người khác biết, nên giáo viên cần đối chiếu danh tính khi tổ chức thi quan trọng.
-4. Học sinh đã đăng nhập có thể vào thi mà không cần nhập lại thông tin. Lịch sử luyện gõ được tách theo mã trên từng trình duyệt. Đăng xuất ở mục **Học sinh** trước khi nhường máy. Tải lại trang hoặc mở Quản trị cũng kết thúc phiên học. Danh sách học sinh trên Supabase ghi số lần và thời gian đăng nhập gần nhất. Giáo viên có thể tìm theo tên hoặc mã, lọc lớp, sửa tên và lớp, khóa hoặc mở khóa học sinh.
-5. Các liên kết thi cũ vẫn hoạt động. Mã đã đăng ký phải khớp danh sách và đang mở khi bắt đầu thi. Mã chưa nằm trong danh sách vẫn có thể tham gia theo cách đăng ký dự thi trước đây. Khóa một mã sẽ chặn đăng nhập và lượt thi mới của mã đó. Kết quả cũ và lượt thi đang làm không đổi. Không tự động lấy thông tin từ các bài thi trước làm tài khoản học sinh.
+1. Truy cập [Học sinh](https://lenhatminh15112012-cyber.github.io/fbn-type/#student) → **Đăng ký** và điền **Mã HS, Họ và tên, Lớp**. Nếu giáo viên đã thêm em vào danh sách, bỏ qua đăng ký. Mỗi mã HS chỉ dùng cho một học sinh trên toàn hệ thống.
+2. Chọn **Đăng nhập** và nhập mã HS. Xem số bài, số sao và chọn **Học tiếp** để đến bài đầu tiên chưa đạt sao. [Tiến bộ](https://lenhatminh15112012-cyber.github.io/fbn-type/#progress) hiển thị tối đa 30 lượt gần nhất, gồm ngày giờ, tốc độ, độ chính xác, thời gian và số sao.
+3. Sau khi đăng nhập, sao tốt nhất của từng bài và 30 kết quả gần nhất được đồng bộ với Supabase. Tiến độ cũ của cùng tài khoản trên trình duyệt được gộp khi đăng nhập. Nếu mất mạng, đăng nhập lại trên chính máy đó khi có mạng. Lịch sử khách chỉ lưu trên trình duyệt, có thể xóa trong mục **Tiến bộ** và được tách riêng khỏi tài khoản.
+4. Giữ riêng mã HS. Ai biết mã đều có thể xem và ghi thêm kết quả luyện tập. Đăng nhập chỉ bằng mã không trả về họ tên hoặc lớp. Khi mở phòng thi hoặc giải đấu, em cần xác nhận họ tên và lớp nếu chưa cung cấp trong phiên này. Điểm luyện tập do trình duyệt tính và được tách riêng khỏi điểm thi.
+5. Chọn **Học sinh → Đăng xuất** khi nhường máy. Tải lại trang hoặc mở Quản trị cũng kết thúc phiên trên trang. Phiên đồng bộ có hiệu lực tối đa 8 giờ và được thay thế khi đăng nhập trên máy khác.
 
+### Quản lý học sinh
+
+Giáo viên mở [Quản trị](https://lenhatminh15112012-cyber.github.io/fbn-type/#admin) → **Quản lý học sinh** để xem cả tài khoản tự đăng ký, tìm theo tên hoặc mã, lọc theo lớp, sửa thông tin, kiểm tra số lần và lần đăng nhập gần nhất, khóa hoặc mở khóa.
+
+- Chọn **Thêm học sinh** hoặc **Dán từ Excel**. Sao chép đúng 3 cột **Mã HS, Họ và tên, Lớp**, bỏ hàng tiêu đề, tối đa 500 dòng mỗi lần. Định dạng mã là văn bản để giữ số 0 đầu. Trùng mã sẽ hủy cả lần nhập.
+- Khi thi, mã đã đăng ký phải đang hoạt động và thông tin phải khớp danh sách. Mã chưa có trong danh sách vẫn có thể dùng cách đăng ký dự thi cũ. Khóa mã sẽ ngăn đăng nhập, đồng bộ và lượt thi mới. Kết quả cũ và lượt đang thi được giữ nguyên.
 
 ## Thi đấu vòng tròn
 
 1. Trong [Quản trị](https://lenhatminh15112012-cyber.github.io/fbn-type/#admin), tạo danh sách học sinh trước. Vào **Giải đấu → Tạo giải**. Chọn các em đang hoạt động, thời gian 30–600 giây mỗi lượt và văn bản tự nhập, bài mẫu hoặc bộ 6 đoạn văn luân phiên.
 2. Bấm **Chia bảng và mở giải** để bốc thăm và chia đều 2–96 học sinh vào 1–12 bảng, mỗi bảng 2–12 em. Các em chỉ nhìn thấy những giải mình được chọn. Mỗi cặp cùng bảng gặp nhau đúng một lần. Cả hai gõ cùng văn bản và có cùng thời lượng, có thể bắt đầu riêng.
-3. Học sinh đăng nhập ở **Học sinh** rồi chọn [Thi đấu](https://lenhatminh15112012-cyber.github.io/fbn-type/#arena), vào giải và chọn đối thủ. Mỗi em chỉ mở một lượt tại một thời điểm. Mở lại lượt vẫn dùng mốc giờ ban đầu, phần đang gõ dở không lưu. Đăng nhập trên máy khác sẽ thay phiên thi đấu trước đó. Nếu làm mới trang, cần đăng nhập lại.
+3. Học sinh đăng nhập ở **Học sinh** rồi chọn [Thi đấu](https://lenhatminh15112012-cyber.github.io/fbn-type/#arena), vào giải và chọn đối thủ. Mỗi em chỉ mở một lượt tại một thời điểm. Mở lại lượt vẫn dùng mốc giờ ban đầu, phần đang gõ dở không lưu. Xác nhận họ tên và lớp trên máy khác sẽ thay phiên thi đấu trước đó. Nếu làm mới trang, cần đăng nhập lại.
 4. Máy chủ so từng ký tự theo vị trí sau khi sửa và chuẩn hóa Unicode. Đúng nhiều hơn thắng, tiếp đến ít sai hơn rồi thời gian ngắn hơn. Bằng nhau cả ba chỉ số thì hòa. Thắng 3 điểm, hòa 1, thua 0. Bài trống hoặc lượt bị bỏ tính thua, cả hai cùng bỏ đều nhận 0 điểm. Độ chính xác bằng số ký tự đúng chia cho số ký tự đã gõ. Ký tự chưa gõ không tính lỗi.
 5. Khi mọi lượt đã xong, người đứng đầu mỗi bảng có bài hợp lệ tự động vào chung kết vòng tròn. Điểm chung kết tính lại từ đầu. Đồng điểm xét tổng đúng, tổng sai, tổng thời gian rồi thứ tự bốc thăm. Nếu chỉ có một bảng hoặc chỉ một bảng có bài hợp lệ thì xếp hạng trực tiếp. Khi có em vắng, giáo viên có thể **Chốt vòng** để tính bỏ các lượt chưa mở. Chỉ chốt sau khi mọi lượt đang gõ đã kết thúc.
 6. Xem kết quả từng cặp, điểm từng vòng và bảng chung cuộc ngay trong giải. Chung cuộc ưu tiên người vào chung kết theo kết quả vòng này, sau đó xếp những em còn lại theo thứ hạng trong bảng, điểm trung bình mỗi trận và các chỉ số phụ. Các chỉ số đúng, sai và chính xác ở bảng chung cuộc cộng dồn cả giải. Học sinh xem tên rút gọn và số bốc thăm của đối thủ. Giáo viên xem đủ họ tên, mã và lớp.
 
-Đây là hoạt động thi đua trong lớp. Ba thông tin đăng nhập có thể được người khác biết. Giáo viên nên giám sát trực tiếp khi cần xác nhận người thi và việc tự gõ. Máy chủ lưu các chỉ số thi đấu, không lưu câu trả lời của học sinh.
+Đây là hoạt động thi đua trong lớp. Mã HS, họ tên và lớp có thể được người khác biết. Giáo viên nên giám sát trực tiếp khi cần xác nhận người thi và việc tự gõ. Máy chủ lưu các chỉ số thi đấu, không lưu câu trả lời của học sinh.
 
 
 ## Phòng thi trên lớp
@@ -86,7 +92,7 @@ Nếu sau khi sửa cấu hình vẫn thấy bản cũ, kiểm tra lần triển
 
 ## Kiểm thử dành cho người phát triển
 
-Dùng Node.js 22 trở lên. Kiểm thử mô phỏng Auth và API tại máy, chạy mã SQL với PostgreSQL qua PGlite. Kiểm thử trình duyệt tạo một giáo viên và hai phiên học sinh. Dữ liệu này chỉ tồn tại trong lúc chạy.
+Dùng Node.js 22 trở lên. Kiểm thử mô phỏng Auth và API tại máy, chạy mã SQL với PostgreSQL qua PGlite. Kiểm thử trình duyệt bao gồm đăng ký, đăng nhập từ máy khác, gợi ý ôn tập, hướng dẫn đặt tay và các phiên thi. Dữ liệu này chỉ tồn tại trong lúc chạy.
 
 ```sh
 npm install --no-save @electric-sql/pglite@0.6.4 playwright

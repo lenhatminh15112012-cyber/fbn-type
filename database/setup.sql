@@ -485,4 +485,91 @@ grant execute on function mb.arena(text,jsonb,boolean) to anon,authenticated;
 grant execute on function public.mb_arena(text,jsonb) to anon;
 grant execute on function public.mb_cup_admin(text,jsonb) to authenticated;
 notify pgrst,'reload schema';
+
+-- Code-only access is limited to practice. A study ticket never authorizes an arena turn.
+create table mb.study_progress(
+ student text primary key references mb.students(student) on delete cascade,
+ ticket uuid unique, expires timestamptz,
+ best jsonb not null default '{}', recent jsonb not null default '[]'
+);
+alter table mb.study_progress enable row level security;
+revoke all on mb.study_progress from public,anon,authenticated;
+create or replace function mb.invalidate_arena() returns trigger language plpgsql security invoker set search_path='' as $$
+begin
+ delete from mb.arena_sessions where student=new.student;
+ update mb.study_progress set ticket=null,expires=null where student=new.student;
+ return new;
+end $$;
+
+create function mb.study(op text,data jsonb) returns jsonb
+language plpgsql security definer set search_path='' as $$
+declare sid text; pupil text; grade text; s mb.students; rec mb.study_progress; arena_ticket uuid;
+ b jsonb; r jsonb; merged jsonb; token uuid;
+begin
+ if data is null or octet_length(data::text)>25000 then raise exception 'Dữ liệu không hợp lệ.'; end if;
+ if op in ('register','login') then
+  sid:=upper(btrim(data->>'student'));
+  if sid is null or sid !~ '^[A-Z0-9_.-]{1,32}$' then raise exception 'Mã học sinh không hợp lệ.'; end if;
+  if op='register' then
+   pupil:=normalize(btrim(regexp_replace(data->>'fullname','[[:space:]]+',' ','g')),NFC);
+   grade:=upper(normalize(btrim(regexp_replace(data->>'class_name','[[:space:]]+',' ','g')),NFC));
+   if (length(pupil) between 1 and 100 and length(grade) between 1 and 24) is not true then
+    raise exception 'Kiểm tra lại họ tên và lớp.';
+   end if;
+   insert into mb.students(student,fullname,class_name) values(sid,pupil,grade) on conflict(student) do nothing;
+   if not found then raise exception 'Mã HS đã được đăng ký. Hãy chọn Đăng nhập hoặc liên hệ giáo viên.'; end if;
+  end if;
+  update mb.students set last_login=clock_timestamp(),logins=logins+1 where student=sid and active returning * into s;
+  if not found then raise exception 'Mã HS chưa được đăng ký hoặc đã bị khóa.'; end if;
+  insert into mb.study_progress(student,ticket,expires) values(sid,gen_random_uuid(),now()+interval '8 hours')
+   on conflict(student) do update set ticket=excluded.ticket,expires=excluded.expires returning * into rec;
+  return jsonb_build_object('local_id',s.local_id,'study_token',rec.ticket,'best',rec.best,'recent',rec.recent);
+ end if;
+ token:=(data->>'token')::uuid;
+ select x.* into s from mb.students x join mb.study_progress p using(student)
+  where p.ticket=token and p.expires>now() and x.active for share of x;
+ if not found then raise exception 'Phiên học đã hết. Hãy đăng nhập lại bằng mã HS.'; end if;
+ select * into rec from mb.study_progress where student=s.student and ticket=token for update;
+ if not found then raise exception 'Hãy đăng nhập lại bằng mã HS.'; end if;
+ if op='logout' then
+  update mb.study_progress set ticket=null,expires=null where student=s.student;
+  return '{}'::jsonb;
+ end if;
+ if op='verify' then
+  if mb.student_match(s,data->>'fullname',data->>'class_name') is not true then
+   raise exception 'Thông tin chưa khớp. Hãy kiểm tra họ tên và lớp.';
+  end if;
+  insert into mb.arena_sessions(student) values(s.student)
+   on conflict(student) do update set token=excluded.token,expires=excluded.expires returning arena_sessions.token into arena_ticket;
+  return jsonb_build_object('arena_token',arena_ticket);
+ end if;
+ if op is distinct from 'sync' then raise exception 'Yêu cầu không hợp lệ.'; end if;
+
+ -- Only bounded numeric practice summaries are synchronized. No answer, profile or exam fields.
+ b:=data->'best'; r:=data->'recent';
+ if jsonb_typeof(b) is distinct from 'object' or jsonb_typeof(r) is distinct from 'array'
+  or jsonb_array_length(r)>30 then raise exception 'Tiến độ không hợp lệ.'; end if;
+ select coalesce(jsonb_object_agg(k,v),'{}') into merged from (
+   select key k,max(value::int) v from (
+     select * from jsonb_each_text(rec.best) union all select * from jsonb_each_text(b)
+   ) u where key ~ '^([1-9]|[12][0-9]|30)$' and value ~ '^[1-3]$' group by key
+ ) t;
+ select coalesce(jsonb_agg(z.summary order by z.ts desc),'[]') into r from (
+   select distinct on (d.submitted) d.submitted ts,
+    jsonb_build_object('id',d.id,'stars',d.stars,'wpm',d.wpm,'accuracy',d.accuracy,
+     'elapsed',round(d.elapsed,1),'submitted',d.submitted) summary
+   from jsonb_to_recordset(rec.recent || r) as d(id int,stars int,wpm int,accuracy numeric,elapsed numeric,submitted timestamptz)
+   where d.id between 0 and 30 and d.stars between 0 and 3 and d.wpm between 0 and 100000
+    and d.accuracy between 0 and 100 and d.elapsed between 0 and 86400
+    and d.submitted between '2020-01-01'::timestamptz and now()+interval '1 day'
+   order by d.submitted desc limit 30
+ ) z;
+ update mb.study_progress set best=merged,recent=r where student=s.student;
+ return jsonb_build_object('best',merged,'recent',r);
+end $$;
+create function public.mb_study(op text,data jsonb) returns jsonb
+language sql security invoker set search_path='' as $$select mb.study(op,data)$$;
+revoke all on function mb.study(text,jsonb),public.mb_study(text,jsonb) from public,anon,authenticated;
+grant execute on function mb.study(text,jsonb),public.mb_study(text,jsonb) to anon;
+notify pgrst,'reload schema';
 commit;

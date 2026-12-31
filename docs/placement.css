@@ -1,256 +1,236 @@
-/* Home-row diagram and untimed drill */
-#placement {
-  margin-bottom: 18px;
-  overflow: hidden;
-  border-radius: 18px;
+/* The hand layer floats over the key bed. Legends remain legible on top. */
+#guide {
+  margin-top: 16px;
 }
-.zen #placement {
-  display: none;
-}
-#placementToggle {
-  width: 100%;
-  border-radius: 0;
-  padding: 12px 22px;
-  font-size: 17px;
-  color: var(--ink);
-  font-weight: 700;
-  text-align: left;
-  gap: 10px;
-  border: 0;
-}
-#placementToggle:focus-visible {
-  outline-offset: -4px;
-}
-#placementToggle small,
-#placementToggle svg {
-  color: #3453d5;
-}
-#placementToggle[aria-expanded="true"] svg:last-child {
-  transform: rotate(180deg);
-}
-#handPanel {
-  display: grid;
-  grid-template-columns: minmax(0, 46fr) minmax(0, 54fr);
-  align-items: center;
-  gap: clamp(20px, 3vw, 42px);
-  padding: 0 26px 18px;
+.keyboard {
+  position: relative;
+  isolation: isolate;
 }
 .handMap {
-  width: 100%;
-  display: block;
-  height: auto;
-  max-width: 500px;
-  margin: auto;
-  overflow: visible;
-  text-anchor: middle;
-  font-weight: 700;
-  fill: #273d66;
-}
-.handMap .digitName {
-  font-size: 18px;
-  font-weight: 600;
-}
-.handMap .palm {
-  font-size: 19px;
-}
-.handMap .keyLetter {
-  font-size: 26px;
-}
-.handMap .seat:not([data-finger]) {
-  fill: #98a7c2;
-}
-.handMap .keyBase {
-  fill: var(--edge, #d7dfec);
-}
-.handMap .keyFace {
-  fill: var(--fill, #f3f6fc);
-  stroke: var(--edge, #d7dfec);
-  stroke-width: 2;
-}
-.handMap [data-finger="8"] {
-  --fill: #f0f4ff;
-  --edge: #bdcbed;
-}
-.handMap .fingertip {
-  fill: var(--fill);
-  stroke-width: 2.3;
-}
-.handMap .marked .keyBase {
-  fill: #1c35ad;
-}
-.handMap .marked .keyFace,
-.handMap .marked .fingertip {
-  fill: var(--blue);
-  stroke: #213bb5;
-  stroke-width: 3;
-}
-.handMap .marked .keyLetter,
-.handMap .marked .ridge {
-  fill: white;
-}
-.handMap .marked .digitName {
-  fill: #2c4ee2;
-}
-.handSteps ol {
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 9px;
-  counter-reset: steps;
-  color: #3a4e6d;
-  font-size: 14px;
-  line-height: 1.55;
-}
-.handSteps li {
-  display: block;
-  position: relative;
-  padding-left: 35px;
-  counter-increment: steps;
-}
-.handSteps li:before {
-  content: counter(steps);
   position: absolute;
-  left: 0;
-  top: 0;
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 8px;
-  background: #eaf0ff;
-  color: #3354d6;
-  font-weight: 700;
+  display: block;
+  pointer-events: none;
+  z-index: 1;
+  filter: drop-shadow(0 5px 5px #28397140);
+  overflow: visible;
 }
-.handSteps b {
-  color: var(--ink);
-  white-space: nowrap;
+.handMap.hands-off {
+  display: none;
 }
-#handActions {
-  margin-top: 13px;
-  gap: 10px;
+.keyboard:not(.with-hands) {
+  margin-bottom: 0 !important;
 }
-#handActions button {
-  padding: 7px 12px;
-  font-size: 13px;
+.fingertip {
+  stroke-width: 2.2;
+  fill: var(--fill, #f2f6ff);
 }
-#trialStart {
-  background: #ecf1ff;
-  color: #284acf;
+.marked .fingertip {
+  fill: #3652e7;
+  stroke: white;
+  stroke-width: 3.2;
+  filter: drop-shadow(0 0 5px #2949da);
 }
-#trialStart:hover {
-  background: #dce5ff;
+.cap .legend {
+  position: relative;
+  z-index: 2;
 }
-#trialHint {
-  flex: 1;
-  line-height: 1.45;
+.with-hands .keyrow:nth-child(3) .cap:not(.mod) .legend {
+  transform: translateY(-31%);
 }
-#trialKey {
-  margin: 0;
-  width: 85px;
-  font-size: 16px;
-  padding: 6px;
+.with-hands .keyrow:nth-child(4) .legend {
+  text-shadow:
+    0 0 3px white,
+    0 0 5px white;
+}
+.with-hands .keyrow:nth-child(4) .lit,
+.with-hands .keyrow:nth-child(3) .lit:not(.rest) {
+  z-index: 3;
+}
+.with-hands .keyrow:nth-child(4) .lit .legend {
+  text-shadow: none;
+}
+.with-hands .keyrow:nth-child(3) .rest:after {
+  display: none;
+}
+.with-hands .keyrow:nth-child(5) .legend {
+  left: var(--thumb-center);
+  font-size: clamp(9px, 1vw, 13px);
+  line-height: 1.1;
+  padding: 2px 3px;
+  border-radius: 4px;
+  background: var(--fill, #f3f6fc);
+}
+.with-hands .keyrow:nth-child(4) .cap:not(.lit, .mod) .legend {
+  background: #ffffffbd;
+  border-radius: 4px;
+  min-width: 1.25em;
+  line-height: 1.25;
   text-align: center;
 }
-#handActions:has(#trialStart[hidden]) small {
-  font-weight: 600;
-  color: #2e4fcd;
+.keyboard .keyrow:nth-child(5) .cap {
+  flex: 1 1 0;
+  max-width: 43%;
+  font-size: 13px;
 }
-@media (max-width: 900px) and (min-width: 761px) {
-  #handPanel {
-    padding: 0 16px 16px;
-    gap: 14px;
+.keyboard .keyrow:nth-child(4) .mod:last-child {
+  flex: 2.35;
+}
+.guide-title {
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.guide-title #finger {
+  flex: 1;
+  line-height: 1.45;
+  min-width: 155px;
+}
+.guide-title button {
+  font-size: 13px;
+  padding: 5px 10px;
+  border: 1px solid #cbd7ef;
+  border-radius: 9px;
+  gap: 6px;
+  color: #2d4bbb;
+}
+.guide-title button:hover {
+  background: #e2eaff;
+}
+#placementToggle[aria-pressed="true"] {
+  background: #eaf0ff;
+}
+#trialKey {
+  width: 86px;
+  margin: 0;
+  padding: 5px;
+  font-size: 16px;
+  text-align: center;
+}
+#restHint {
+  text-align: center;
+  font-size: 13px;
+  color: #445a7c;
+  margin: 7px auto 0;
+  max-width: 850px;
+}
+#restHint b {
+  color: #193b92;
+  white-space: nowrap;
+}
+#guide + .tracks {
+  margin-top: 24px;
+}
+.zen #guide {
+  display: none;
+}
+@media (min-width: 866px) and (max-height: 900px) {
+  .learning main:has(.trainer) {
+    padding-top: 6px;
   }
-  .handSteps ol {
-    font-size: 13px;
+  .trainer .stats {
+    padding-block: 10px;
+  }
+  .trainer .typebox {
+    margin-block: 10px;
+  }
+  .trainer .bar {
+    padding-block: 6px;
+  }
+  .trainer #practiceSample {
+    font-size: 23px;
+  }
+  .trainer:has(.tip) #practiceSample {
+    height: 3.5em;
+  }
+  .trainer .tip {
+    padding-top: 8px;
+  }
+  #guide {
+    margin-top: 13px;
+  }
+  #guide .cap {
+    height: clamp(29px, 4.2vh, 37px);
+  }
+  #guide .keyboard {
+    --space: 6px;
+    padding-block: 10px 13px;
+  }
+}
+@media (max-width: 700px) {
+  .guide-title {
     gap: 6px;
+    margin-inline: 0;
   }
-  .handSteps li {
-    padding-left: 28px;
-  }
-  #handActions button {
-    padding: 6px 9px;
-  }
-  #handActions small {
-    font-size: 12px;
-  }
-}
-@media (max-width: 760px) {
-  #placementToggle {
-    font-size: 16px;
-    padding: 12px 16px;
-    gap: 7px;
-  }
-  #handPanel {
-    grid-template-columns: 100%;
-    gap: 10px;
-    padding: 2px 15px 15px;
-  }
-  #handActions {
-    gap: 7px;
-  }
-  .handSteps ol {
+  .guide-title #finger {
     font-size: 13px;
-    gap: 7px;
   }
-  .handSteps li {
-    padding-left: 28px;
-  }
-  .handSteps li:before {
-    width: 21px;
-    height: 21px;
-  }
-  #handActions small {
+  .guide-title button {
     font-size: 12px;
+    padding: 5px 7px;
+  }
+  #restHint {
+    font-size: 12px;
+  }
+  .guide-title button svg {
+    display: none;
+  }
+  .keyboard .keyrow:nth-child(5) .cap {
+    font-size: 10px;
+  }
+  .with-hands .keyrow:nth-child(3) .cap:not(.mod) .legend {
+    transform: translateY(-40%);
   }
   .handMap {
-    max-width: 425px;
+    filter: drop-shadow(0 3px 3px #293b6438);
   }
 }
 @media (max-width: 490px) {
-  #placementToggle small {
+  .guide-title #finger {
+    flex-basis: calc(100% - 35px);
+  }
+  .guide-title:has(#trialKey[hidden]) #placementToggle {
+    margin-left: auto;
+  }
+  .guide-title:has(#trialKey[hidden]) #trialStart[hidden] ~ #placementToggle {
+    margin-left: 0;
+  }
+  #guide .guide-title {
+    justify-content: center;
+  }
+  .guide-title:has(#trialKey[hidden]):has(#trialStart[hidden]) #finger {
+    flex-basis: 45%;
+  }
+  .learn-head:has(> .btn):has(+ .trainer) img {
     display: none;
   }
-  #handActions button {
-    padding: 7px 9px;
+  .learn-head:has(+ .trainer) h1 {
+    font-size: 20px;
   }
-  .handMap .digitName,
-  .handMap .palm {
-    font-size: 21px;
+  .trainer .typebox {
+    margin: 41px 13px 9px;
   }
-  #trialKey {
-    width: 71px;
+  .trainer .tip + .typebox {
+    margin-top: 5px;
   }
-}
-@media (max-width: 355px) {
-  #placementToggle {
-    font-size: 14px;
-    padding-inline: 10px;
-    gap: 5px;
+  .trainer #practiceSample {
+    height: 5.25em;
+    font-size: 18px;
   }
-  #handActions button svg {
-    display: none;
+  .trainer .tip {
+    font-size: 12px;
+  }
+  .trainer .bar {
+    padding-block: 6px;
   }
 }
 
-#handCue {
-  color: #304dc4;
-  background: #eef3ff;
-  width: fit-content;
-  padding: 8px 12px;
-  border-radius: 11px;
-  margin-top: 13px;
-  font-size: 13px;
-  gap: 9px;
-}
-#handCue b {
-  color: inherit;
-  white-space: normal;
-}
-@media (max-width: 460px) {
-  .learn-head:has(> .btn):has(+ #placement) img {
-    display: none;
+@media (max-width: 560px) {
+  .with-hands .keyrow:nth-child(5) .legend {
+    font-size: 0;
+    padding: 0;
   }
-  .learn-head:has(+ #placement) h1 {
-    font-size: 20px;
+  .with-hands .keyrow:nth-child(5) .legend:after {
+    content: "␣";
+    font-size: 14px;
   }
 }

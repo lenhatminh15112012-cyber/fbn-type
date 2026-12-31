@@ -23,16 +23,24 @@ function studentFields(s = {}, edit = false) {
     field("Lớp", "class_name", "class", "Ví dụ 6A1", 24, s)
   );
 }
-function showStudent() {
+const studyCall = (op, data) => rpc("study", { op, data });
+function showStudent(register = false, initial = "") {
   if (signedStudent) {
     const s = signedStudent;
+    const { best } = s.progress;
+    const done = Object.keys(best).length;
+    const next = lessons.findIndex((_, i) => !best[i + 1]) + 1;
     render(`<section class="sheet account stack">
-      <div class="row"><img src="mascot.svg" alt=""><div><span class="pill ok">Đã đăng nhập</span><h1>${esc(s.fullname)}</h1><p>Mã HS <b>${esc(s.student)}</b> · Lớp <b>${esc(s.class_name)}</b></p></div></div>
-      <a class="btn primary wide" href="#lessons">${icon("map")}Học gõ 10 ngón ${icon("arrow")}</a>
-      <div class="split"><a class="btn light" href="#home">${icon("keys")}Luyện tự do</a><a class="btn light" href="#exam">${icon("cup")}Vào phòng thi</a></div>
-      <a class="btn light" id="myArena" href="#arena">${icon("cup")}Thi đấu cùng lớp</a>
-      <a class="btn light" href="#progress">${icon("chart")}Tiến bộ của em trên máy này</a>
-      <p class="note">Em hãy đăng xuất trước khi nhường máy cho bạn. Tải lại trang hoặc mở Quản trị cũng sẽ kết thúc phiên học.</p>
+      <div class="row"><img src="mascot.svg" alt=""><div><span class="pill ok">Đã đăng nhập</span>
+       <h1>${s.fullname ? esc(s.fullname) : "Mã HS " + esc(s.student)}</h1>${s.fullname ? `<p>${esc(s.student)} · Lớp ${esc(s.class_name)}</p>` : ""}</div></div>
+      <div class="journey-summary"><div class="row between"><b>${done}/30 bài hoàn thành</b><span>★ ${Object.values(best).reduce((n, v) => n + v, 0)}/90</span></div>
+      <progress value="${done}" max="30" aria-label="Số bài hoàn thành"></progress>
+      <p>${next ? `Bài ${next} · ${esc(lessons[next - 1][0])}` : "Em đã hoàn thành cả 30 bài!"}</p></div>
+      <a class="btn primary wide" href="#lesson-${next || 1}">${next ? (done ? "Học tiếp" : "Bắt đầu học") : "Ôn lại"} ${icon("arrow")}</a>
+      <div class="split"><a class="btn light" href="#lessons">${icon("map")}Hành trình</a><a class="btn light" href="#progress">${icon("chart")}Tiến bộ</a></div>
+      <div class="split"><a class="btn light" href="#exam">${icon("card")}Vào phòng thi</a><a class="btn light" id="myArena" href="#arena">${icon("cup")}Thi đấu</a></div>
+      <small id="syncNotice" role="status">${esc(s.notice)}</small>
+      <small>Hãy đăng xuất trước khi nhường máy cho bạn. Tải lại trang hoặc mở Quản trị cũng kết thúc phiên học.</small>
       <button id="studentOut" class="light">Đăng xuất</button>
     </section>`);
     $("#studentOut").onclick = () => {
@@ -42,22 +50,47 @@ function showStudent() {
     };
     return;
   }
+  const values = { student: initial };
   render(`<section class="landing student-login">
-    <div class="hero"><div><h1>Góc học sinh<br><span>Mực Bay</span></h1><p>Luyện gõ, theo dõi tiến bộ và vào phòng thi.</p></div><img src="mascot.svg" alt=""></div>
-    <form class="card ticket stack" autocomplete="off"><div class="row"><span class="badge">${icon("user")}</span><h2>Đăng nhập học sinh</h2></div>
-    <p class="muted">Nhập đúng thông tin trong danh sách giáo viên đã tạo.</p>
-    ${studentFields()}${errBox}
-    <button type="submit" class="primary wide">Đăng nhập ${icon("arrow")}</button>
-    <small>Giáo viên thấy số lần và thời điểm đăng nhập gần nhất. Tiến bộ luyện tập lưu riêng trên trình duyệt này.</small>
+    <div class="hero"><div><h1>Góc học sinh<br><span>Mực Bay</span></h1><p>Tiếp tục hành trình luyện gõ trên mọi máy.</p></div><img src="mascot.svg" alt=""></div>
+    <form class="card ticket stack" autocomplete="off">
+    <div class="login-choice"><button type="button" id="signIn" aria-pressed="${!register}">Đăng nhập</button><button id="signUp" type="button" aria-pressed="${register}">Đăng ký</button></div>
+    <h2>${register ? "Đăng ký học sinh" : "Đăng nhập học sinh"}</h2>
+    <p class="muted">${register ? "Chỉ đăng ký một lần. Nếu giáo viên đã thêm em vào danh sách, hãy chọn Đăng nhập." : "Nhập mã HS đã đăng ký để xem tiến độ và học tiếp."}</p>
+    ${register ? studentFields(values) : field("Mã HS", "student", "card", "Nhập mã học sinh", 32, values)}
+    ${errBox}<button type="submit" class="primary wide">${register ? "Tạo tài khoản" : "Đăng nhập"} ${icon("arrow")}</button>
+    <small>${register ? "Giáo viên quản lý mã HS, họ tên và lớp của em. " : ""}Ai biết mã HS cũng có thể xem và ghi thêm kết quả luyện tập. Hãy giữ riêng mã của em.</small>
     <a class="guest" href="#home">Luyện tự do với tư cách khách</a>
     </form></section>`);
+  const change = (mode) => {
+    if (mode !== register) showStudent(mode, $("[name=student]").value);
+  };
+  $("#signUp").onclick = () => change(true);
+  $("#signIn").onclick = () => change(false);
   bindForm(async (f) => {
-    const s = detailsFrom(f);
-    const info = await rpc("student_login", { sid: s.student, pupil: s.fullname, grade: s.class_name });
+    const student = val(f, "student").toUpperCase();
+    if (!/^[A-Z0-9_.-]{1,32}$/.test(student))
+      throw Error("Mã HS chỉ gồm chữ cái A–Z, số, dấu chấm, gạch ngang hoặc gạch dưới.");
+    const s = register ? detailsFrom(f) : { student };
+    const info = await studyCall(register ? "register" : "login", s);
     if (!f.isConnected) return;
-    if (!info?.local_id) throw Error("Không thể xác nhận đăng nhập.");
-    signedStudent = { ...s, local_id: info.local_id, arena_token: info.arena_token };
+    if (!info?.study_token) throw Error("Không thể xác nhận đăng nhập.");
+    signedStudent = { ...s, local_id: info.local_id, study_token: info.study_token };
+    practice.restore(signedStudent, info);
     route();
+  });
+}
+// A code-only session can never enter a match or disclose a classmate's identity.
+function verifyStudent(destination) {
+  const s = signedStudent;
+  render(`<form class="card center stack"><h2>Xác nhận trước khi thi</h2><p class="muted">Nhập họ tên và lớp đã đăng ký cho mã HS của em.</p>
+ ${studentFields(s, true)}${errBox}<button type="submit" class="primary wide">Tiếp tục ${icon("arrow")}</button><a class="btn light" href="#student">Về góc học sinh</a></form>`);
+  bindForm(async (form) => {
+    const identity = detailsFrom(form);
+    const info = await studyCall("verify", { ...identity, token: s.study_token });
+    if (!form.isConnected || s !== signedStudent) return;
+    Object.assign(s, identity, { arena_token: info.arena_token });
+    destination();
   });
 }
 async function rosterRequest(op = "list", data = {}) {
