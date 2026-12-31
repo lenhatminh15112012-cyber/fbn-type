@@ -1,0 +1,751 @@
+nav {
+  height: 76px;
+  gap: 10px;
+}
+nav .btn,
+nav button {
+  padding: 9px 14px;
+  font-size: 14px;
+  gap: 7px;
+}
+nav .tabs {
+  gap: 4px;
+  margin-left: clamp(6px, 3vw, 52px);
+  color: var(--muted);
+}
+nav [aria-current].btn:not(.primary),
+.tools [aria-pressed="true"] {
+  background: #eaf0ff;
+  color: #2b4fdf;
+}
+nav #help {
+  color: var(--muted);
+  padding: 9px;
+}
+nav .primary {
+  box-shadow: 0 2px 0 #1e379b;
+}
+.learning main {
+  margin: 0 auto;
+  flex: 1;
+  padding: 16px 0 30px;
+  width: min(1050px, 92%);
+}
+.learning footer:before {
+  display: none;
+}
+.learn-head {
+  gap: 16px;
+  margin: 0 0 14px;
+  min-height: 86px;
+}
+.learn-head img {
+  width: 132px;
+}
+.learn-head h1 {
+  font-size: clamp(25px, 2.4vw, 33px);
+  font-weight: 800;
+  letter-spacing: -0.045em;
+}
+.learn-head p {
+  font-size: 14px;
+  color: var(--muted);
+  margin-top: 3px;
+}
+.learn-head p a,
+.result > a {
+  color: #3453d5;
+  font-weight: 600;
+}
+.learn-head p a:hover,
+.result > a:hover {
+  text-decoration: underline;
+}
+.times,
+.settings label {
+  border: 1px solid #cdd9ec;
+  background: white;
+  box-shadow: 0 2px 2px #1235680a;
+  border-radius: 13px;
+}
+.times {
+  gap: 2px;
+  padding: 4px;
+}
+.times button,
+.bar button,
+.tools button {
+  font-size: 14px;
+  color: #4a5a77;
+  padding: 7px 13px;
+  gap: 7px;
+  border: none;
+  border-radius: 9px;
+}
+.times [aria-pressed="true"] {
+  background: var(--blue);
+  color: white;
+  box-shadow: 0 2px 4px #3842ab28;
+}
+.settings label {
+  position: relative;
+}
+.settings svg {
+  width: 18px;
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  pointer-events: none;
+  color: var(--blue);
+}
+.settings select {
+  font-size: 14px;
+  background: transparent;
+  margin: 0;
+  padding: 11px 7px 11px 37px;
+  border: none;
+  cursor: pointer;
+  font-weight: 600;
+  border-right: 8px solid transparent;
+  height: 46px;
+}
+.sheet {
+  background: white;
+  border: 1px solid #cad8ee;
+  box-shadow:
+    0 4px 0 #dfe8f8,
+    0 8px 25px #26427008;
+  border-radius: 22px;
+}
+.stats {
+  padding: 19px 28px;
+  gap: 2%;
+}
+.measure {
+  flex: 1;
+  gap: 12px;
+}
+.measure > span {
+  width: 43px;
+  height: 43px;
+  display: grid;
+  place-items: center;
+  color: #365fe3;
+  background: #e9efff;
+  border-radius: 14px;
+}
+.measure svg {
+  width: 24px;
+  height: 24px;
+}
+.measure:nth-child(2) > span {
+  color: #8650d5;
+  background: #f2eaff;
+}
+.measure:nth-child(3) > span {
+  color: #048775;
+  background: #dcf8ee;
+}
+.measure:nth-child(4) > span {
+  color: #da504e;
+  background: #ffebe7;
+}
+.measure small {
+  font-size: 13px;
+  display: block;
+  font-weight: 600;
+}
+.measure b {
+  display: block;
+  font-size: 24px;
+  line-height: 1.24;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.035em;
+}
+.measure b small {
+  display: inline;
+  color: inherit;
+  font-size: 14px;
+}
+.tools {
+  gap: 7px;
+}
+.tools button {
+  padding: 9px;
+  border: 1px solid #dbe3f1;
+}
+.line {
+  background: #edf2f9;
+  height: 3px;
+}
+.line div {
+  height: 100%;
+  background: var(--blue);
+  transition: width 0.2s;
+}
+.tip {
+  padding: 14px 30px 0;
+  color: #405da2;
+  font-size: 14px;
+}
+.typebox {
+  position: relative;
+  margin: 21px 32px 16px;
+}
+#practiceSample {
+  height: 5.25em;
+  overflow: hidden;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  position: relative;
+  font-size: clamp(21px, 2vw, 27px);
+  line-height: 1.75;
+  color: #50607b;
+  letter-spacing: 0.012em;
+  word-spacing: 0.06em;
+  padding-left: 3px;
+  font-variant-ligatures: none;
+}
+#practiceSample .caret {
+  box-shadow: inset 3px 0 #405de6;
+  background: #e9eeff;
+  color: #244dd9;
+}
+#practiceSample .hit {
+  color: #058369;
+}
+#practiceSample .miss {
+  color: #ba3143;
+  background: #ffe0df;
+  text-decoration: underline;
+}
+#practiceInput {
+  cursor: text;
+  opacity: 0;
+  position: absolute;
+  inset: 0;
+  resize: none;
+  height: 100%;
+  margin: 0;
+  font-size: 20px;
+}
+.bar {
+  padding: 11px 19px 12px;
+  margin: 0 10px;
+  border-top: 1px solid #e6ecf6;
+  gap: 5px;
+}
+#prompt {
+  font-size: 14px;
+  color: var(--muted);
+  gap: 9px;
+  font-weight: 600;
+}
+#prompt:before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: #1db490;
+  box-shadow: 0 0 0 4px #e0f8f0;
+}
+.bar button svg {
+  width: 18px;
+}
+.bar #again {
+  color: #3453d5;
+  background: #eef2ff;
+}
+.bar #again:hover {
+  background: #d6e0ff;
+}
+#guide {
+  width: min(900px, 100%);
+  margin: 23px auto 0;
+}
+.guide-title {
+  margin: 0 5px 10px;
+  gap: 8px;
+  color: #344976;
+  font-size: 14px;
+}
+.guide-title svg {
+  color: #3d5de2;
+}
+.keyboard {
+  --space: clamp(4px, 0.65vw, 9px);
+  background: white;
+  border: 1px solid #c5d3e9;
+  border-radius: 20px;
+  box-shadow: 0 4px 0 #d6e0f0;
+  padding: 15px 17px 18px;
+  display: grid;
+  gap: calc(var(--space) + 3px);
+}
+.keyrow {
+  display: flex;
+  gap: var(--space);
+  justify-content: center;
+}
+.cap {
+  flex: 1 1 0;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  border: 1px solid var(--edge, #cdd8e7);
+  color: #354866;
+  font-size: 16px;
+  font-weight: 600;
+  height: clamp(33px, 4.65vh, 45px);
+  background: var(--fill, #f3f6fc);
+  box-shadow: 0 3px var(--edge, #cdd8e7);
+  position: relative;
+}
+.cap.mod {
+  font-size: 12px;
+  flex: 1.6;
+}
+.keyrow:first-child .mod,
+.keyrow:nth-child(3) .mod:last-child {
+  flex: 2;
+}
+.keyrow:nth-child(4) .mod {
+  flex: 2.35;
+}
+.cap[data-finger="0"],
+.cap[data-finger="7"] {
+  --fill: #ffe2e5;
+  --edge: #f4b6c1;
+}
+.cap[data-finger="1"],
+.cap[data-finger="6"] {
+  --fill: #ffedc9;
+  --edge: #efce8f;
+}
+.cap[data-finger="2"],
+.cap[data-finger="5"] {
+  --fill: #d1f4e9;
+  --edge: #96d9c9;
+}
+.cap[data-finger="3"] {
+  --fill: #dceaff;
+  --edge: #aec8f5;
+}
+.cap[data-finger="4"] {
+  --fill: #eae2ff;
+  --edge: #c9b9fa;
+}
+.cap[data-finger="8"] {
+  max-width: 43%;
+  font-size: 13px;
+}
+#key-29:after,
+#key-32:after {
+  content: "";
+  position: absolute;
+  bottom: 3px;
+  background: currentColor;
+  opacity: 0.6;
+  width: 13px;
+  height: 3px;
+  border-radius: 3px;
+}
+.cap.lit {
+  color: white;
+  --fill: #405de6;
+  --edge: #213bb5;
+  box-shadow:
+    0 3px var(--edge),
+    0 0 0 3px #bdceff;
+}
+.zen header,
+.zen .learn-head,
+.zen footer,
+.zen #guide {
+  display: none;
+}
+.zen main {
+  display: grid;
+  align-content: center;
+}
+.zen #practiceSample {
+  height: 8.75em;
+}
+.tracks {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+.track,
+.records,
+.result {
+  padding: 26px;
+}
+.track small {
+  font-weight: 800;
+  color: var(--blue);
+  letter-spacing: 0.09em;
+}
+.track h2,
+.records h2 {
+  font-size: 23px;
+  margin: 4px 0 15px;
+}
+.track a,
+.record {
+  padding: 12px 0;
+  border-top: 1px solid #e3ebf7;
+  font-size: 15px;
+}
+.track a:hover,
+.record:hover {
+  color: var(--blue);
+  background: #f8faff;
+}
+.track a b {
+  background: #edf2ff;
+  color: var(--blue);
+  padding: 5px 8px;
+  border-radius: 9px;
+}
+.stars {
+  color: #eca013;
+  letter-spacing: 2px;
+  white-space: nowrap;
+  font-size: 19px;
+}
+.stars span {
+  color: #dce4f2;
+}
+.records p {
+  margin: 0 0 24px;
+}
+.record {
+  display: grid;
+  grid-template-columns: 1fr 125px 145px 88px;
+  align-items: center;
+}
+.result {
+  max-width: 580px;
+  text-align: center;
+  margin: 4vh auto;
+}
+.result img {
+  width: 170px;
+  margin: auto;
+}
+.result .stars {
+  font-size: 32px;
+  line-height: 1;
+}
+@media (max-width: 1010px) {
+  nav {
+    width: 95%;
+  }
+  nav .tabs {
+    margin-left: 0;
+  }
+  nav .btn {
+    padding: 8px;
+  }
+  .learn-head img {
+    width: 96px;
+  }
+  .times button {
+    padding: 7px 9px;
+  }
+  .settings {
+    gap: 6px;
+  }
+  .measure {
+    gap: 6px;
+  }
+  .measure > span {
+    width: 35px;
+    height: 35px;
+    border-radius: 10px;
+  }
+  .measure svg {
+    width: 20px;
+  }
+  .stats {
+    padding: 17px;
+    gap: 8px;
+  }
+  .measure b {
+    font-size: 21px;
+  }
+}
+@media (max-width: 865px) {
+  nav.row {
+    flex-wrap: wrap;
+    height: auto;
+    gap: 5px;
+    padding: 9px 0;
+  }
+  nav .tabs {
+    order: 5;
+    width: 100%;
+    justify-content: center;
+    margin-top: 4px;
+  }
+  nav .tabs a {
+    flex: 1;
+    padding: 6px 1px;
+  }
+  .brand {
+    font-size: 20px;
+    gap: 5px;
+  }
+  .brand img {
+    width: 34px;
+    height: 34px;
+  }
+  .learn-head {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .learn-head img {
+    width: 85px;
+  }
+  .settings {
+    justify-content: space-between;
+    width: 100%;
+  }
+  .tracks {
+    grid-template-columns: 1fr;
+  }
+  .record {
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+  }
+  .record div {
+    grid-column: 1/-1;
+  }
+  .stats {
+    position: relative;
+  }
+  .tools {
+    position: absolute;
+    right: 12px;
+    bottom: -44px;
+    z-index: 1;
+  }
+  .tools button {
+    padding: 5px;
+  }
+  .typebox {
+    margin: 45px 18px 14px;
+  }
+  .tip {
+    padding: 48px 18px 0;
+  }
+  .tip + .typebox {
+    margin-top: 10px;
+  }
+  .cap {
+    font-size: 13px;
+  }
+  .cap.mod {
+    font-size: 9px;
+  }
+}
+@media (max-width: 620px) {
+  nav svg {
+    width: 17px;
+    height: 17px;
+  }
+  nav .btn {
+    font-size: 12px;
+    gap: 4px;
+    padding: 7px;
+  }
+  nav #help {
+    padding: 5px;
+  }
+  nav .tabs a {
+    font-size: 13px;
+  }
+  .learning main {
+    padding-top: 12px;
+    width: 94%;
+  }
+  .learn-head h1 {
+    font-size: 22px;
+  }
+  .learn-head p {
+    font-size: 12px;
+  }
+  .learn-head img {
+    width: 76px;
+  }
+  .learn-head > .btn {
+    font-size: 12px;
+    padding: 6px 10px;
+  }
+  .settings label svg {
+    display: none;
+  }
+  .settings select {
+    font-size: 12px;
+    padding: 5px;
+    border-right-width: 3px;
+    height: 38px;
+  }
+  .times {
+    padding: 3px;
+    gap: 0;
+    flex: 1;
+    justify-content: space-around;
+  }
+  .times button {
+    font-size: 12px;
+    padding: 6px 4px;
+  }
+  .stats {
+    padding: 13px 8px;
+    gap: 2px;
+    text-align: center;
+  }
+  .measure {
+    display: block;
+  }
+  .measure > span {
+    display: none;
+  }
+  .measure small,
+  .measure b small {
+    font-size: 11px;
+  }
+  .measure b {
+    font-size: 18px;
+    margin-top: 3px;
+  }
+  #practiceSample {
+    font-size: 20px;
+    height: 7em;
+  }
+  .bar {
+    padding: 10px 2px;
+    gap: 3px;
+  }
+  .bar button,
+  #prompt {
+    font-size: 12px;
+    gap: 5px;
+  }
+  .bar button {
+    padding: 6px;
+  }
+  #prompt:before {
+    display: none;
+  }
+  #guide {
+    margin-top: 16px;
+  }
+  .guide-title small {
+    display: none;
+  }
+  .keyboard {
+    padding: 8px 5px 11px;
+    --space: 3px;
+    border-radius: 13px;
+  }
+  .cap,
+  .cap[data-finger="8"] {
+    font-size: 10px;
+    border-radius: 5px;
+    height: 27px;
+  }
+  .cap.mod {
+    font-size: 7px;
+  }
+  .keyrow:first-child .mod {
+    font-size: 0;
+  }
+  .keyrow:first-child .mod:before {
+    content: "⌫";
+    font-size: 12px;
+  }
+  #key-29:after,
+  #key-32:after {
+    width: 7px;
+    height: 2px;
+  }
+  .track,
+  .records,
+  .result {
+    padding: 18px;
+  }
+  .track h2 {
+    font-size: 20px;
+  }
+  .track a,
+  .record {
+    font-size: 14px;
+    gap: 6px;
+  }
+  .stars {
+    letter-spacing: 0;
+    font-size: 16px;
+  }
+  .result .btn,
+  .result button {
+    font-size: 13px;
+    padding: 9px;
+  }
+}
+@media (max-width: 380px) {
+  nav #role svg,
+  nav #examLink svg,
+  .bar button svg {
+    display: none;
+  }
+  .brand {
+    font-size: 17px;
+  }
+  .times button {
+    font-size: 11px;
+  }
+}
+
+@media (min-width: 866px) and (max-height: 865px) {
+  .learning main {
+    padding-top: 7px;
+  }
+  .learn-head {
+    min-height: 70px;
+    margin-bottom: 8px;
+  }
+  .learn-head img {
+    width: 112px;
+  }
+  .stats {
+    padding-block: 14px;
+  }
+  .typebox {
+    margin-block: 14px 12px;
+  }
+  .bar {
+    padding-block: 8px 10px;
+  }
+  #guide {
+    margin-top: 16px;
+  }
+}
+@media (min-width: 866px) and (max-height: 780px) {
+  nav {
+    height: 66px;
+  }
+  .cap {
+    height: 32px;
+  }
+  .keyboard {
+    --space: 6px;
+    padding-block: 11px 14px;
+  }
+  #practiceSample {
+    font-size: 23px;
+  }
+}

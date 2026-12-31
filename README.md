@@ -1,8 +1,18 @@
-# Mực Bay — Thi đánh máy trong lớp
+# Mực Bay · Luyện gõ 10 ngón và thi đánh máy
 
-Học sinh nhập **Mã HS, Họ và tên, Lớp**. Khi dùng liên kết giáo viên gửi, học sinh vào đúng phòng sau khi điền ba ô. Nếu truy cập trang chủ, học sinh nhập thêm mã phòng. Thông tin đăng ký được lưu khi bấm **Bắt đầu thi**.
+[Mở trang luyện gõ](https://lenhatminh15112012-cyber.github.io/fbn-type/) · [30 bài học](https://lenhatminh15112012-cyber.github.io/fbn-type/#lessons) · [Dự thi](https://lenhatminh15112012-cyber.github.io/fbn-type/#exam) · [Quản trị](https://lenhatminh15112012-cyber.github.io/fbn-type/#admin)
 
-Giáo viên đăng nhập ở **Quản trị**, dán đoạn văn hoặc thơ, đặt lớp, thời gian và mở phòng. Trang kết quả cho biết ai đã bắt đầu, ai đã nộp và cho phép tải CSV.
+## Luyện tập tự do
+
+Ai cũng có thể luyện gõ ngay. Chọn tiếng Việt, không dấu hoặc tiếng Anh trong 30 giây, 60 giây, 2 phút hoặc 5 phút. Bật bộ gõ tiếng Việt trên thiết bị khi cần. Bàn phím ảo gợi ý phím cơ sở và ngón tay. Đồng hồ bắt đầu từ ký tự đầu tiên. WPM tính bằng số ký tự đúng mỗi phút chia 5.
+
+**Hành trình** có 6 chặng, mỗi chặng gồm 5 bài. Hoàn thành bài với độ chính xác từ 80%, 90% hoặc 98% để nhận 1, 2 hoặc 3 sao. **Tiến bộ** lưu sao tốt nhất và 30 kết quả gần đây trong trình duyệt, dùng chung giữa những người sử dụng cùng hồ sơ trình duyệt. Có thể xóa tại đây. Văn bản người tập nhập và kết quả luyện tập không được gửi lên Supabase.
+
+## Phòng thi trên lớp
+
+Học sinh nhập **Mã HS, Họ và tên, Lớp**. Khi dùng liên kết giáo viên gửi, học sinh vào đúng phòng sau khi điền ba ô. Từ trang chủ, học sinh bấm **Vào thi** rồi đăng ký và nhập mã phòng. Thông tin đăng ký được lưu khi bấm **Bắt đầu thi**.
+
+Giáo viên đăng nhập ở **Quản trị**, chọn một trong 30 bài mẫu hoặc dán đoạn văn, bài thơ, đặt lớp, thời gian và mở phòng. Trang kết quả cho biết ai đã bắt đầu, ai đã nộp và cho phép tải CSV.
 
 ## Dự án fbn-type đã được cấu hình
 

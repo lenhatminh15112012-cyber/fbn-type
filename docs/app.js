@@ -36,7 +36,7 @@ function render(content) {
   modal.close();
   app.innerHTML = content;
   $("#role").innerHTML = adminView ? icon("class") + "Học sinh" : icon("shield") + "Quản trị";
-  $("#role").href = adminView ? "#home" : "#admin";
+  $("#role").href = adminView ? "#exam" : "#admin";
   $("header").hidden = running;
   window.scrollTo(0, 0);
 }
@@ -87,18 +87,22 @@ function popup(title, body, yes, action) {
   modal.showModal();
 }
 $("#help").setAttribute("aria-label", "Hướng dẫn");
-$("#help").innerHTML = icon("help") + "Hướng dẫn";
+$("#help").innerHTML = icon("help");
+$("#help").title = "Hướng dẫn";
 $("#help").onclick = () =>
-  popup(
-    "Hướng dẫn",
-    `<p><b>1. Đăng ký</b><br>Nhập mã học sinh, họ tên và lớp theo danh sách của giáo viên.</p><p><b>2. Vào phòng</b><br>Dùng liên kết hoặc mã phòng giáo viên cung cấp. ${demo ? "Mã mẫu là <b>MUCBAY</b>. Chỉ dùng thông tin giả để thử." : ""}</p><p><b>3. Làm bài</b><br>Bật bộ gõ tiếng Việt. Gõ đúng từng vị trí, kể cả dấu cách và xuống dòng. Bấm Nộp bài hoặc chờ hết giờ. Mỗi mã HS có một lượt trong mỗi phòng.</p><p class="note">Giáo viên vào Quản trị để tạo đề, chia sẻ phòng và xem kết quả.</p>`,
-  );
+  document.body.classList.contains("learning")
+    ? practice.help()
+    : popup(
+        "Hướng dẫn",
+        `<p><b>1. Đăng ký</b><br>Nhập mã học sinh, họ tên và lớp theo danh sách của giáo viên.</p><p><b>2. Vào phòng</b><br>Dùng liên kết hoặc mã phòng giáo viên cung cấp. ${demo ? "Mã mẫu là <b>MUCBAY</b>. Chỉ dùng thông tin giả để thử." : ""}</p><p><b>3. Làm bài</b><br>Bật bộ gõ tiếng Việt. Gõ đúng từng vị trí, kể cả dấu cách và xuống dòng. Bấm Nộp bài hoặc chờ hết giờ. Mỗi mã HS có một lượt trong mỗi phòng.</p><p class="note">Giáo viên vào Quản trị để tạo đề, chia sẻ phòng và xem kết quả.</p>`,
+      );
 $("#status").className = online ? "online" : "";
 $("#status").textContent = demo
   ? "Bản dùng thử · Chỉ lưu trên trình duyệt này"
   : online
     ? "Mực Bay · Phòng thi trực tuyến"
     : "Chưa kết nối cơ sở dữ liệu";
+const examStatus = $("#status").textContent;
 function field(title, name, k, placeholder, max) {
   return `<label>${title}<span class="field">${icon(k)}<input name="${name}" required maxlength="${max}" autocomplete="off" placeholder="${placeholder}" value="${esc(person[name])}"></span></label>`;
 }
@@ -187,8 +191,7 @@ function typeExam(e, start) {
     let html = "",
       last = "";
     for (let i = 0; i < p.length; i++) {
-      const mode =
-        i < a.length ? (a[i] === p[i] ? "right" : "wrong") : i === a.length ? "current" : "rest";
+      const mode = i < a.length ? (a[i] === p[i] ? "right" : "wrong") : i === a.length ? "current" : "rest";
       if (last !== mode) {
         html += (last ? "</span>" : "") + '<span class="' + mode + '">';
         last = mode;
@@ -276,7 +279,7 @@ function resultsStudent(r, title) {
  <div class="metrics"><div><b>${r.speed}</b>Ký tự đúng/phút</div><div><b>${r.accuracy}%</b>Chính xác</div><div><b>${r.elapsed}s</b>Thời gian</div></div>
  <p>Em gõ đúng <b>${r.correct}</b> trong ${r.typed} ký tự đã gõ. Đề có ${r.total} ký tự.</p><button id="done" class="primary wide">Về trang chủ</button></section>`);
   person = {};
-  $("#done").onclick = home;
+  $("#done").onclick = () => (location.hash = "home");
 }
 function adminLogin() {
   adminView = true;
@@ -379,6 +382,7 @@ async function dashboard(items) {
 function editor(e = {}, clone = false) {
   const edit = e.code && !clone;
   render(`<form class="card exam stack"><h2>${edit ? "Sửa đề thi" : "Tạo phần thi"}</h2>
+ ${!e.code ? `<label>Chọn bài mẫu (tùy chọn)<select id="pickLesson"><option value="">Chọn để điền nhanh nội dung</option>${lessons.map(([name], i) => `<option value="${i + 1}">Bài ${i + 1} · ${esc(name)}</option>`).join("")}</select></label>` : ""}
  <label>Tên phần thi<input name="title" value="${esc(e.title)}" required maxlength="100" placeholder="Ví dụ: Ngữ văn 6 – Bài thơ mùa xuân"></label>
  <div class="split">
  <label>Lớp dự thi<input name="grade" value="${esc(e.class_name)}" maxlength="24" placeholder="Để trống cho mọi lớp"></label>
@@ -392,6 +396,28 @@ function editor(e = {}, clone = false) {
     ($("#length").textContent =
       chars(area.value.trim()).length + " / 5.000 ký tự · Đề sẽ khóa chỉnh sửa sau lượt thi đầu tiên.");
   area.oninput();
+  const pick = $("#pickLesson");
+  if (pick)
+    pick.onchange = () => {
+      const lesson = lessons[+pick.value - 1];
+      pick.value = "";
+      if (!lesson) return;
+      const apply = () => {
+        if (!area.isConnected) return;
+        $("[name=title]").value = lesson[0];
+        $("[name=seconds]").value = lesson[1];
+        area.value = lesson[3];
+        area.oninput();
+      };
+      if (area.value || $("[name=title]").value)
+        popup(
+          "Dùng bài mẫu?",
+          "<p>Tên đề, thời gian và văn bản sẽ được thay bằng nội dung bài mẫu.</p>",
+          "Thay nội dung",
+          apply,
+        );
+      else apply();
+    };
   $("#cancelEdit").onclick = () => dashboard().catch(showError);
   bindForm(async (f) => {
     const spec = {
@@ -504,25 +530,43 @@ async function report(e) {
     );
   };
 }
+Object.assign(icons, practice.icons);
+document
+  .querySelectorAll(".tabs a,#examLink")
+  .forEach((a, i) => a.insertAdjacentHTML("afterbegin", icon(["keys", "map", "chart", "cup"][i])));
 function route() {
   if (running) return;
+  practice.stop();
+  const page = location.hash.slice(1) || (linked ? "exam" : "home");
+  const learning = !["exam", "admin"].includes(page);
+  document.body.classList.toggle("learning", learning);
+  adminView = page === "admin";
+  $("#examLink").hidden = adminView;
+  for (const a of document.querySelectorAll(".tabs a,#examLink")) {
+    const active = a.hash === "#" + (page.startsWith("lesson-") ? "lessons" : page);
+    if (active) a.setAttribute("aria-current", "page");
+    else a.removeAttribute("aria-current");
+  }
+  $("#status").textContent = learning
+    ? "Mực Bay · Tiến bộ luyện gõ chỉ lưu trên trình duyệt này"
+    : examStatus;
+  person = {};
+  currentCode = "";
+  if (!adminView) access = "";
+  if (learning) return practice.open(page);
   if (!demo && !online) {
     render(
       '<div class="card center stack"><h2>Chưa thiết lập phòng thi</h2><p>Quản trị viên cần điền địa chỉ Supabase và Publishable key trong docs/config.js theo hướng dẫn cài đặt.</p></div>',
     );
     return;
   }
-  if (location.hash === "#admin") {
-    person = {};
-    adminLogin();
-  } else {
-    access = "";
-    person = {};
-    currentCode = "";
-    home();
-  }
+  if (adminView) adminLogin();
+  else home();
 }
 window.onhashchange = route;
+$(".tabs a").onclick = () => {
+  if (location.hash === "#home" && $(".result")) route();
+};
 $(".brand").onclick = (ev) => {
   ev.preventDefault();
   if (!running) {

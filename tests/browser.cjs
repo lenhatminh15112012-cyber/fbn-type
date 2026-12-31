@@ -64,11 +64,68 @@ create function auth.uid() returns uuid language sql as $$select '${uid}'::uuid$
     return page;
   }
   try {
+    const guest = await open(origin);
+    const field = "#practiceInput";
+    await guest.click('[data-limit="30"]');
+    await guest.selectOption("#language", "en");
+    await guest.click("#change");
+    await guest.keyboard.type("ax");
+    assert.equal(await guest.textContent("#mistakes"), "1");
+    await guest.keyboard.press("Backspace");
+    assert.equal(await guest.textContent("#accuracy"), "100%");
+    await guest.click("#toggleKeys");
+    assert.equal(await guest.isVisible("#guide"), false);
+    await guest.click("#toggleKeys");
+    await guest.click("#focusMode");
+    assert.equal(await guest.isVisible("header"), false);
+    await guest.evaluate(() => {
+      const now = performance.now();
+      performance.now = () => now + 31000;
+    });
+    await guest.waitForSelector("#retry");
+    assert.equal(await guest.isVisible("header"), true);
+    await guest.click("#retry");
+    await guest.click('a[href="#lessons"]');
+    assert.equal(await guest.locator(".track a").count(), 30);
+    await guest.click('[href="#lesson-1"]');
+    assert.equal(await guest.textContent(".lit"), "F");
+    await guest.keyboard.type("ff");
+    assert.equal(await guest.textContent(".lit"), "Space");
+    for (let i = 1; i <= 30; i++) {
+      if (i > 1) await guest.click(".result a.primary");
+      const passage = await guest.evaluate((i) => lessons[i - 1][3], i);
+      if (i === 15) {
+        await guest.fill(field, passage.split("\n")[0]);
+        assert.equal(await guest.textContent(".lit"), "Enter");
+      }
+      await guest.fill(field, passage.normalize("NFD"));
+      await guest.waitForSelector(".result");
+      assert.equal(await guest.getAttribute(".stars", "aria-label"), "3 trên 3 sao");
+    }
+    await guest.click('a[href="#progress"]');
+    await guest.waitForSelector(".records");
+    await guest.reload();
+    assert.equal(await guest.locator(".record").count(), 30);
+    assert.match(await guest.textContent(".learn-head"), /90\/90/);
+    assert.ok(
+      await guest.evaluate(() => !localStorage.getItem("mucbay.practice.v2").includes("Chào anh Minh")),
+    );
+    await guest.click("#erase");
+    await guest.click("#accept");
+    assert.equal(await guest.locator(".record").count(), 0);
+    await guest.click("#examLink");
+    await guest.waitForSelector("[name=student]");
+    await guest.close();
+    console.log("OK: free practice, errors, time, fingers, all 30 lessons, history, reset");
     const teacher = await open(origin + "#admin");
     await teacher.fill("[name=email]", "test@example.org");
     await teacher.fill("[name=password]", "placeholder");
     await teacher.click("[type=submit]");
     await teacher.click("#new");
+    await teacher.selectOption("#pickLesson", "15");
+    assert.equal(await teacher.inputValue("[name=title]"), "Thơ bốn dòng");
+    assert.equal(await teacher.inputValue("[name=seconds]"), "90");
+    assert.match(await teacher.inputValue("textarea"), /Mây nghiêng/);
     await teacher.fill("[name=title]", "Tập gõ tiếng Việt");
     await teacher.fill("[name=grade]", "6A1");
     await teacher.fill("[name=seconds]", "30");

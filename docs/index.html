@@ -1,21 +1,35 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="vi">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="referrer" content="no-referrer">
-<title>Mực Bay · Thi đánh máy</title>
-<link rel="icon" href="logo.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css">
-<script defer src="config.js"></script>
-<script defer src="api.js"></script>
-<script defer src="app.js"></script>
-</head>
-<body>
-<header><nav class="row"><a class="brand row" href="#home"><img src="logo.svg" width="43" height="43" alt="">Mực Bay</a><span class="grow"></span><button class="plain" id="help">Hướng dẫn</button><a class="btn light" id="role" href="#admin">Quản trị</a></nav></header>
-<main id="app"></main>
-<footer id="status"></footer>
-<dialog id="dialog"></dialog>
-<noscript>Hãy bật JavaScript để mở Mực Bay.</noscript>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Mực Bay · Luyện gõ 10 ngón và thi đánh máy</title>
+    <link rel="icon" href="logo.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="practice.css?v=2" />
+    <script defer src="config.js"></script>
+    <script defer src="api.js"></script>
+    <script defer src="lessons.js?v=2"></script>
+    <script defer src="practice.js?v=2"></script>
+    <script defer src="app.js?v=2"></script>
+  </head>
+  <body>
+    <header>
+      <nav class="row">
+        <a class="brand row" href="#home"><img src="logo.svg" width="43" height="43" alt="" />Mực Bay</a>
+        <div class="tabs row">
+          <a class="btn" href="#home">Luyện gõ</a><a class="btn" href="#lessons">Hành trình</a
+          ><a class="btn" href="#progress">Tiến bộ</a>
+        </div>
+        <span class="grow"></span><button class="plain" id="help">Hướng dẫn</button
+        ><a class="btn primary" id="examLink" href="#exam">Vào thi</a
+        ><a class="btn light" id="role" href="#admin">Quản trị</a>
+      </nav>
+    </header>
+    <main id="app"></main>
+    <footer id="status"></footer>
+    <dialog id="dialog"></dialog>
+    <noscript>Hãy bật JavaScript để mở Mực Bay.</noscript>
+  </body>
 </html>
