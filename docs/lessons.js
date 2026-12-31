@@ -3,7 +3,7 @@ const lessons = [
   [
     "Chạm hai phím mốc",
     60,
-    "Tắt bộ gõ tiếng Việt. Đặt hai ngón trỏ lên F và J, tìm gờ trên phím mà không nhìn xuống.",
+    "Tắt bộ gõ tiếng Việt. Gõ ff bằng ngón trỏ trái, nhấn phím cách bằng ngón cái rồi gõ jj bằng ngón trỏ phải.",
     "ff jj fj jf ff jj fj jf fff jjj fjf jfj fj jf",
   ],
   [

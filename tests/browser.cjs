@@ -71,7 +71,28 @@ create function auth.uid() returns uuid language sql as $$select '${uid}'::uuid$
   try {
     const guest = await open(origin);
     const field = "#practiceInput";
+    await guest.waitForSelector("#handPanel");
+    assert.equal(await guest.locator(".fingertip").count(), 10);
+    await guest.click("#trialStart");
+    await guest.keyboard.type("x");
+    assert.match(await guest.textContent("#trialHint"), /Thử lại/);
+    for (const key of "fjdksla; ") {
+      assert.equal(
+        await guest.textContent(".seat.marked .keyLetter"),
+        key === " " ? "Cách" : key.toUpperCase(),
+      );
+      assert.equal(await guest.locator(".marked .fingertip").count(), key === " " ? 2 : 1);
+      assert.equal(await guest.textContent(".lit"), key === " " ? "Space" : key.toUpperCase());
+      await guest.keyboard.type(key);
+    }
+    assert.match(await guest.textContent("#trialHint"), /Đúng cả 9/);
+    assert.equal(await guest.inputValue(field), "");
+    assert.equal(await guest.textContent("#remaining"), "01:00");
+    assert.equal(await guest.isVisible("#end"), false);
+    assert.equal(await guest.evaluate(() => localStorage.getItem("mucbay.practice.v2")), null);
+    await guest.click("#placementToggle");
     await guest.click('[data-limit="30"]');
+    assert.equal(await guest.isVisible("#handPanel"), false);
     await guest.selectOption("#language", "en");
     await guest.click("#change");
     await guest.keyboard.type("ax");
@@ -94,8 +115,19 @@ create function auth.uid() returns uuid language sql as $$select '${uid}'::uuid$
     assert.equal(await guest.locator(".track a").count(), 30);
     await guest.click('[href="#lesson-1"]');
     assert.equal(await guest.textContent(".lit"), "F");
+    await guest.waitForSelector("#handPanel");
+    await guest.click("#trialStart");
+    await guest.keyboard.press("Escape");
+    await guest.click("#placementToggle");
     await guest.keyboard.type("ff");
+    assert.equal(await guest.isVisible("#handActions"), false);
     assert.equal(await guest.textContent(".lit"), "Space");
+    await guest.click("#placementToggle");
+    assert.equal(await guest.textContent(".seat.marked .keyLetter"), "Cách");
+    await guest.focus(field);
+    await guest.keyboard.type(" ");
+    assert.equal(await guest.textContent(".seat.marked .keyLetter"), "J");
+    assert.match(await guest.textContent("#handCue"), /Ngón trỏ phải/);
     for (let i = 1; i <= 30; i++) {
       if (i > 1) await guest.click(".result a.primary");
       const passage = await guest.evaluate((i) => lessons[i - 1][3], i);

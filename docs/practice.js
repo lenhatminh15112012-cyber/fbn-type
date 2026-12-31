@@ -91,6 +91,7 @@ const practice = (() => {
     `<div class="learn-head row"><img src="mascot.svg" alt=""><div class="grow"><h1>${title}</h1><p>${sub}</p></div>${controls}</div>`;
   const number = (n) => String(n).padStart(2, "0");
   const label = (id) => (id ? `Bài ${number(id)} · ${lessons[id - 1][0]}` : "Luyện gõ tự do");
+  const placement = '<section class="sheet" id="placement" aria-label="Cách đặt tay"></section>';
   function journey() {
     const { best } = read();
     const next = lessons.findIndex((_, i) => !best[i + 1]) + 1;
@@ -100,6 +101,7 @@ const practice = (() => {
         `Đã hoàn thành ${Object.keys(best).length}/30 bài · Chọn bất kỳ bài nào để luyện.`,
         `<a class="btn primary" href="#lesson-${next || 1}">${next ? "Học bài " + number(next) : "Ôn từ đầu"} ${icon("arrow")}</a>`,
       ) +
+        placement +
         `<div class="tracks">${stages
           .map(
             (stage, i) =>
@@ -113,6 +115,7 @@ const practice = (() => {
           )
           .join("")}</div>`,
     );
+    mountPlacement(!best[1]);
   }
   function progress() {
     const { recent, best } = read();
@@ -210,6 +213,7 @@ const practice = (() => {
       " · Ngón " +
       fingers[k.finger] +
       (ix < 0 && ch.toLowerCase() !== plain ? " · " + ch + " (" + accents(ch) + ")" : "");
+    return { key: base, finger: k.finger, hint: $("#finger").textContent };
   }
   function help() {
     popup(
@@ -222,7 +226,7 @@ const practice = (() => {
     modal.querySelector("a").onclick = () => modal.close();
   }
 
-  function exercise(id = 0) {
+  function exercise(id = 0, expandHands) {
     const lesson = lessons[id - 1];
     const pool = texts[language];
     const passage = lesson
@@ -240,6 +244,7 @@ const practice = (() => {
           : 'Mới bắt đầu? <a href="#lessons">Học gõ 10 ngón →</a>',
         lesson ? '<a class="btn light" href="#lessons">Tất cả bài học</a>' : settings,
       ) +
+        (id <= 5 ? placement : "") +
         `<section class="sheet trainer">
    <div class="stats row">${metric("time", "Thời gian", "remaining", "00:00")}${metric("gauge", "Tốc độ", "speed", "0 WPM")}${metric("target", "Chính xác", "accuracy", "100%")}${metric("miss", "Lỗi", "mistakes", 0)}
    <div class="tools row"><button id="toggleKeys" aria-label="Bàn phím ảo" title="Ẩn hoặc hiện bàn phím">${icon("keys")}</button><button id="focusMode" aria-label="Chế độ tập trung" title="Chế độ tập trung">${icon("focus")}</button></div></div>
@@ -264,6 +269,11 @@ const practice = (() => {
       field.focus({ preventScroll: true });
       field.setSelectionRange(field.value.length, field.value.length);
     };
+    const showHandCue = mountPlacement(
+      expandHands ?? (id === 1 || (!id && !read().recent.length)),
+      focus,
+      (key = target[0]) => guide(key),
+    );
     const elapsed = () => (start === null ? 0 : (performance.now() - start) / 1000);
     const getScore = () => {
       const result = score(answer, passage, Math.max(1, lesson ? elapsed() : Math.min(limit, elapsed())));
@@ -340,7 +350,8 @@ const practice = (() => {
       painted = typed;
       cursor = sample.children[pos] || sample.lastElementChild;
       cursor.classList.add("caret");
-      guide(target[pos] || target.at(-1));
+      const nextKey = guide(target[pos] || target.at(-1));
+      if (start !== null && nextKey) showHandCue?.(nextKey);
       scroll();
       hint();
     }
@@ -400,7 +411,7 @@ const practice = (() => {
     };
     const restart = () => {
       stop();
-      exercise(id);
+      exercise(id, !$("#handPanel")?.hidden);
     };
     function change() {
       offset = (offset + 1) % pool.length;

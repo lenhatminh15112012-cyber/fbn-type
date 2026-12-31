@@ -2,6 +2,10 @@
 
 [Mở trang luyện gõ](https://lenhatminh15112012-cyber.github.io/fbn-type/) · [30 bài học](https://lenhatminh15112012-cyber.github.io/fbn-type/#lessons) · [Dự thi](https://lenhatminh15112012-cyber.github.io/fbn-type/#exam) · [Quản trị](https://lenhatminh15112012-cyber.github.io/fbn-type/#admin)
 
+## Cách đặt tay
+
+Ở đầu trang luyện gõ, trong Hành trình và ở các bài 1–5, mở **Cách đặt tay trên bàn phím** để xem vị trí của cả mười ngón. Chọn **Thử 9 phím** trước khi bắt đầu bài, sau đó gõ từng phím sáng trên sơ đồ. Lượt thử không tính thời gian, điểm hay sao. Mở [Bài 1](https://lenhatminh15112012-cyber.github.io/fbn-type/#lesson-1) để tập hai phím mốc F và J.
+
 ## Luyện tập tự do
 
 Ai cũng có thể luyện gõ ngay. Chọn tiếng Việt, không dấu hoặc tiếng Anh trong 30 giây, 60 giây, 2 phút hoặc 5 phút. Bật bộ gõ tiếng Việt trên thiết bị khi cần. Bàn phím ảo gợi ý phím cơ sở và ngón tay. Đồng hồ bắt đầu từ ký tự đầu tiên. WPM tính bằng số ký tự đúng mỗi phút chia 5.

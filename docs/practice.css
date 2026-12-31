@@ -314,25 +314,33 @@ nav .primary {
   flex: 2.35;
 }
 .cap[data-finger="0"],
-.cap[data-finger="7"] {
+.handMap [data-finger="0"],
+.cap[data-finger="7"],
+.handMap [data-finger="7"] {
   --fill: #ffe2e5;
   --edge: #f4b6c1;
 }
 .cap[data-finger="1"],
-.cap[data-finger="6"] {
+.handMap [data-finger="1"],
+.cap[data-finger="6"],
+.handMap [data-finger="6"] {
   --fill: #ffedc9;
   --edge: #efce8f;
 }
 .cap[data-finger="2"],
-.cap[data-finger="5"] {
+.handMap [data-finger="2"],
+.cap[data-finger="5"],
+.handMap [data-finger="5"] {
   --fill: #d1f4e9;
   --edge: #96d9c9;
 }
-.cap[data-finger="3"] {
+.cap[data-finger="3"],
+.handMap [data-finger="3"] {
   --fill: #dceaff;
   --edge: #aec8f5;
 }
-.cap[data-finger="4"] {
+.cap[data-finger="4"],
+.handMap [data-finger="4"] {
   --fill: #eae2ff;
   --edge: #c9b9fa;
 }

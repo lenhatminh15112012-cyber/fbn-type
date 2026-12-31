@@ -1,0 +1,256 @@
+/* Home-row diagram and untimed drill */
+#placement {
+  margin-bottom: 18px;
+  overflow: hidden;
+  border-radius: 18px;
+}
+.zen #placement {
+  display: none;
+}
+#placementToggle {
+  width: 100%;
+  border-radius: 0;
+  padding: 12px 22px;
+  font-size: 17px;
+  color: var(--ink);
+  font-weight: 700;
+  text-align: left;
+  gap: 10px;
+  border: 0;
+}
+#placementToggle:focus-visible {
+  outline-offset: -4px;
+}
+#placementToggle small,
+#placementToggle svg {
+  color: #3453d5;
+}
+#placementToggle[aria-expanded="true"] svg:last-child {
+  transform: rotate(180deg);
+}
+#handPanel {
+  display: grid;
+  grid-template-columns: minmax(0, 46fr) minmax(0, 54fr);
+  align-items: center;
+  gap: clamp(20px, 3vw, 42px);
+  padding: 0 26px 18px;
+}
+.handMap {
+  width: 100%;
+  display: block;
+  height: auto;
+  max-width: 500px;
+  margin: auto;
+  overflow: visible;
+  text-anchor: middle;
+  font-weight: 700;
+  fill: #273d66;
+}
+.handMap .digitName {
+  font-size: 18px;
+  font-weight: 600;
+}
+.handMap .palm {
+  font-size: 19px;
+}
+.handMap .keyLetter {
+  font-size: 26px;
+}
+.handMap .seat:not([data-finger]) {
+  fill: #98a7c2;
+}
+.handMap .keyBase {
+  fill: var(--edge, #d7dfec);
+}
+.handMap .keyFace {
+  fill: var(--fill, #f3f6fc);
+  stroke: var(--edge, #d7dfec);
+  stroke-width: 2;
+}
+.handMap [data-finger="8"] {
+  --fill: #f0f4ff;
+  --edge: #bdcbed;
+}
+.handMap .fingertip {
+  fill: var(--fill);
+  stroke-width: 2.3;
+}
+.handMap .marked .keyBase {
+  fill: #1c35ad;
+}
+.handMap .marked .keyFace,
+.handMap .marked .fingertip {
+  fill: var(--blue);
+  stroke: #213bb5;
+  stroke-width: 3;
+}
+.handMap .marked .keyLetter,
+.handMap .marked .ridge {
+  fill: white;
+}
+.handMap .marked .digitName {
+  fill: #2c4ee2;
+}
+.handSteps ol {
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 9px;
+  counter-reset: steps;
+  color: #3a4e6d;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.handSteps li {
+  display: block;
+  position: relative;
+  padding-left: 35px;
+  counter-increment: steps;
+}
+.handSteps li:before {
+  content: counter(steps);
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  background: #eaf0ff;
+  color: #3354d6;
+  font-weight: 700;
+}
+.handSteps b {
+  color: var(--ink);
+  white-space: nowrap;
+}
+#handActions {
+  margin-top: 13px;
+  gap: 10px;
+}
+#handActions button {
+  padding: 7px 12px;
+  font-size: 13px;
+}
+#trialStart {
+  background: #ecf1ff;
+  color: #284acf;
+}
+#trialStart:hover {
+  background: #dce5ff;
+}
+#trialHint {
+  flex: 1;
+  line-height: 1.45;
+}
+#trialKey {
+  margin: 0;
+  width: 85px;
+  font-size: 16px;
+  padding: 6px;
+  text-align: center;
+}
+#handActions:has(#trialStart[hidden]) small {
+  font-weight: 600;
+  color: #2e4fcd;
+}
+@media (max-width: 900px) and (min-width: 761px) {
+  #handPanel {
+    padding: 0 16px 16px;
+    gap: 14px;
+  }
+  .handSteps ol {
+    font-size: 13px;
+    gap: 6px;
+  }
+  .handSteps li {
+    padding-left: 28px;
+  }
+  #handActions button {
+    padding: 6px 9px;
+  }
+  #handActions small {
+    font-size: 12px;
+  }
+}
+@media (max-width: 760px) {
+  #placementToggle {
+    font-size: 16px;
+    padding: 12px 16px;
+    gap: 7px;
+  }
+  #handPanel {
+    grid-template-columns: 100%;
+    gap: 10px;
+    padding: 2px 15px 15px;
+  }
+  #handActions {
+    gap: 7px;
+  }
+  .handSteps ol {
+    font-size: 13px;
+    gap: 7px;
+  }
+  .handSteps li {
+    padding-left: 28px;
+  }
+  .handSteps li:before {
+    width: 21px;
+    height: 21px;
+  }
+  #handActions small {
+    font-size: 12px;
+  }
+  .handMap {
+    max-width: 425px;
+  }
+}
+@media (max-width: 490px) {
+  #placementToggle small {
+    display: none;
+  }
+  #handActions button {
+    padding: 7px 9px;
+  }
+  .handMap .digitName,
+  .handMap .palm {
+    font-size: 21px;
+  }
+  #trialKey {
+    width: 71px;
+  }
+}
+@media (max-width: 355px) {
+  #placementToggle {
+    font-size: 14px;
+    padding-inline: 10px;
+    gap: 5px;
+  }
+  #handActions button svg {
+    display: none;
+  }
+}
+
+#handCue {
+  color: #304dc4;
+  background: #eef3ff;
+  width: fit-content;
+  padding: 8px 12px;
+  border-radius: 11px;
+  margin-top: 13px;
+  font-size: 13px;
+  gap: 9px;
+}
+#handCue b {
+  color: inherit;
+  white-space: normal;
+}
+@media (max-width: 460px) {
+  .learn-head:has(> .btn):has(+ #placement) img {
+    display: none;
+  }
+  .learn-head:has(+ #placement) h1 {
+    font-size: 20px;
+  }
+}
