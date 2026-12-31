@@ -1,0 +1,63 @@
+# Mực Bay — Thi đánh máy trong lớp
+
+Học sinh nhập **Mã HS, Họ và tên, Lớp**. Khi dùng liên kết giáo viên gửi, học sinh vào đúng phòng sau khi điền ba ô. Nếu truy cập trang chủ, học sinh nhập thêm mã phòng. Thông tin đăng ký được lưu khi bấm **Bắt đầu thi**.
+
+Giáo viên đăng nhập ở **Quản trị**, dán đoạn văn hoặc thơ, đặt lớp, thời gian và mở phòng. Trang kết quả cho biết ai đã bắt đầu, ai đã nộp và cho phép tải CSV.
+
+## Dự án fbn-type đã được cấu hình
+
+Dữ liệu nằm ở [Supabase của dự án](https://supabase.com/dashboard/project/axpkrfqywvhairtlkqhc). **Không cần chạy lại database/setup.sql** trên dự án này. Tệp đó chỉ dùng để khởi tạo một dự án trống khác. Địa chỉ máy chủ và Publishable key đã được điền trong docs/config.js. Không đưa mật khẩu, khóa bí mật hoặc tệp điểm của học sinh lên GitHub.
+
+Mở docs/index.html trên máy có Internet để thử bằng thông tin giả. Phòng thử có tên **Gõ thử · Những giọt nước**, thời gian 180 giây. Lấy mã phòng từ người quản lý. Mỗi lần thi được ghi trên máy chủ. Chỉ gửi liên kết thi cho học sinh trong lớp.
+
+### 1. Tạo tài khoản giáo viên
+
+1. Mở [Authentication → Users](https://supabase.com/dashboard/project/axpkrfqywvhairtlkqhc/auth/users). Chọn **Add user → Create new user**, nhập email của mình, đặt mật khẩu riêng và xác nhận tài khoản. Sao chép UID của người vừa tạo. Tắt đăng ký tài khoản công khai nếu dự án chỉ dùng cho trường. Học sinh không cần tài khoản.
+2. Vào [SQL Editor](https://supabase.com/dashboard/project/axpkrfqywvhairtlkqhc/sql/new). Thay phần giữa hai dấu nháy bằng UID của giáo viên rồi chạy lệnh dưới đây. Quyền này áp dụng cho tất cả phòng thi trong dự án.
+
+```sql
+insert into mb.teachers (id)
+values ('THAY-BANG-UID-GIAO-VIEN')
+on conflict do nothing;
+```
+
+3. Vào Quản trị và đăng nhập bằng email và mật khẩu vừa đặt. Không gửi mật khẩu cho người khác.
+
+### 2. Bật GitHub Pages
+
+1. Mở [Settings → Pages](https://github.com/lenhatminh15112012-cyber/fbn-type/settings/pages). Với GitHub Free, kho cần ở chế độ công khai. Trước khi công khai, hãy kiểm tra cả mã nguồn và lịch sử thay đổi. Giữ thông tin học sinh, danh sách lớp và kết quả ngoài kho.
+2. Trong **Build and deployment**, chọn **Deploy from a branch**, nhánh **main**, thư mục **/docs** rồi chọn **Save**. Không cần tải tệp nào khác lên.
+3. Chờ trang [Actions](https://github.com/lenhatminh15112012-cyber/fbn-type/actions) báo triển khai thành công. Trở lại **Settings → Pages** và chọn **Visit site**.
+4. Sau khi triển khai, dùng [trang học sinh](https://lenhatminh15112012-cyber.github.io/fbn-type/) hoặc [trang quản trị](https://lenhatminh15112012-cyber.github.io/fbn-type/#admin).
+
+Nếu sau khi sửa cấu hình vẫn thấy bản cũ, kiểm tra lần triển khai gần nhất rồi tải lại trang bằng Ctrl+Shift+R hoặc Cmd+Shift+R.
+
+## Tổ chức buổi thi
+
+1. Giáo viên mở **Quản trị → Tạo phần thi**, đặt tên, nhập lớp (bỏ trống nếu nhiều lớp), chọn từ 30 đến 3.600 giây và dán 1–5.000 ký tự. Dùng văn bản được phép chia sẻ. Nên dùng dấu cách thông thường, kiểm tra xuống dòng, dấu câu và bộ gõ trước khi thi.
+2. Chọn **Tạo và mở phòng**, sau đó **Chép liên kết** gửi riêng cho lớp. Có thể ghi mã phòng lên bảng. Đây là thi theo thời lượng riêng kể từ khi từng em bắt đầu. Hãy yêu cầu học sinh cùng bấm bắt đầu nếu muốn thi đồng loạt.
+3. Thử từ hai trình duyệt khác nhau bằng hai mã giả. Kiểm tra cả nộp sớm và hết giờ. Trong **Kết quả**, bấm **Làm mới** để cập nhật. Chỉ bắt đầu dùng dữ liệu thật sau khi xác nhận đã thấy đúng hai kết quả. Hãy thử tải với số máy dự kiến trước ngày thi.
+4. Đề bị khóa sửa sau khi có người vào làm. Chọn **Nhân bản** để tạo một phòng khác với đoạn văn đã chỉnh sửa. **Đóng phòng** chặn lượt mới nhưng người đang làm vẫn nộp được. **Cho thi lại** cấp thêm một lượt. Khi học sinh bắt đầu lượt mới, kết quả lần trước được ghi vào lịch sử và vẫn có trong CSV. Chỉ tính các dòng Hiện tại nếu muốn tổng hợp lần thi mới nhất. Nếu rớt mạng hãy thử nộp lại ngay. Nếu tải lại trang lúc đang làm, báo giáo viên để được cấp lượt mới.
+5. **Xuất CSV** để lưu kết quả riêng. Khi nhập vào Excel, chọn UTF-8 và định dạng cột Mã HS là văn bản để giữ các số 0 ở đầu. Giữ tệp ở nơi có kiểm soát truy cập. Xóa thông tin nhận diện trước khi dùng cho báo cáo nghiên cứu. **Lưu trữ** chuyển phòng đã đóng sang danh sách riêng. Có thể khôi phục phòng và xem lại toàn bộ kết quả. Lưu trữ vẫn giữ dữ liệu. Khi hết hạn lưu giữ, quản trị viên cơ sở dữ liệu cần xử lý dữ liệu trong Supabase theo quy định của trường.
+6. Chọn **Đăng xuất** khi dùng xong. Khi phiên đăng nhập hết hạn, tải lại trang quản trị và đăng nhập lại.
+
+## Cách tính và giới hạn
+
+- Máy chủ chuẩn hóa Unicode NFC rồi so sánh từng ký tự theo vị trí, có phân biệt hoa thường, dấu, khoảng trắng và xuống dòng. Thiếu một ký tự có thể làm sai các vị trí phía sau. Học sinh có thể sửa lỗi trước khi nộp.
+- Độ chính xác bằng số ký tự đúng chia số đã gõ, nhân 100. Khi chưa gõ gì, chỉ số này bằng 0. Tốc độ bằng số ký tự đúng nhân 60 chia số giây đã dùng, tính tối thiểu một giây. Xem cả độ dài đề và số ký tự đã gõ để phân biệt bài ngắn với bài hoàn chỉnh.
+- Đồng hồ máy chủ quyết định hạn nộp. Máy học sinh tự gửi khi hết giờ. Hệ thống chấp nhận thêm 12 giây để truyền bài qua mạng, thời gian tính điểm tối đa bằng thời lượng đề. Chỉ lưu số liệu tổng hợp của bài làm, không lưu nội dung đã gõ hay lịch sử từng phím.
+- Mỗi phòng dùng một mã HS duy nhất cho mỗi học sinh. Nếu mã chỉ duy nhất trong từng lớp, hãy tạo phòng riêng từng lớp. Học sinh tự khai danh tính. Mã phòng và chặn dán văn bản không xác minh được người ngồi máy. Dùng trong lớp có giám sát, đối chiếu danh sách và quản lý liên kết. Tránh dùng cho kỳ thi quan trọng cần xác minh danh tính hoặc chống gian lận chặt chẽ.
+- Tên học sinh, mã, lớp, thời điểm và điểm số được gửi đến dự án Supabase đã cấu hình. Giáo viên cần tuân thủ quy định của trường về việc thu thập, sử dụng và lưu giữ dữ liệu. Không tải CSV lên kho công khai.
+
+## Kiểm thử dành cho người phát triển
+
+Dùng Node.js 22 trở lên. Kiểm thử mô phỏng Auth và API tại máy, chạy mã SQL với PostgreSQL qua PGlite. Kiểm thử trình duyệt tạo một giáo viên và hai phiên học sinh. Dữ liệu này chỉ tồn tại trong lúc chạy.
+
+```sh
+npm install --no-save @electric-sql/pglite@0.6.4 playwright
+npx playwright install chromium
+node tests/check.mjs
+node tests/browser.cjs
+```
+
+[Tài liệu GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site) · [Khóa API của Supabase](https://supabase.com/docs/guides/getting-started/api-keys) · [Phân quyền hàm PostgreSQL](https://supabase.com/docs/guides/database/functions) · [Giấy phép phông Be Vietnam Pro](docs/fonts/OFL.txt)
