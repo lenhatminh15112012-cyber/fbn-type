@@ -19,6 +19,8 @@ create function auth.uid() returns uuid language sql as $$select '${uid}'::uuid$
   const errors = [];
   const origin = "https://school.test/muc-bay/";
   const args = {
+    mb_roster: ["op", "data"],
+    mb_student_login: ["sid", "pupil", "grade"],
     mb_room: ["room"],
     mb_admin: ["op", "data"],
     mb_start: ["room", "sid", "pupil", "grade"],
@@ -45,7 +47,8 @@ create function auth.uid() returns uuid language sql as $$select '${uid}'::uuid$
       if (u.pathname === "/auth/v1/token") return route.fulfill({ json: { access_token: "test" } });
       const func = path.basename(u.pathname),
         body = req.postDataJSON();
-      if (func === "mb_admin") assert.equal(req.headers().authorization, "Bearer test");
+      if (func === "mb_admin" || func === "mb_roster")
+        assert.equal(req.headers().authorization, "Bearer test");
       assert.equal(req.headers().apikey, "sb_publishable_test");
       const params = args[func].map((k) =>
         typeof body[k] === "object" ? JSON.stringify(body[k]) : body[k],
@@ -121,6 +124,59 @@ create function auth.uid() returns uuid language sql as $$select '${uid}'::uuid$
     await teacher.fill("[name=email]", "test@example.org");
     await teacher.fill("[name=password]", "placeholder");
     await teacher.click("[type=submit]");
+    await teacher.click("#manageStudents");
+    await teacher.click("#addStudent");
+    await teacher.fill("[name=student]", "001");
+    await teacher.fill("[name=fullname]", "Nguyễn Minh Anh");
+    await teacher.fill("[name=class_name]", "6a1");
+    await teacher.click("[type=submit]");
+    await teacher.click("#bulk");
+    await teacher.fill("[name=paste]", "002\tNgọc Mai\t6A2\n003\tVũ Nam\t6A2");
+    await teacher.click("[type=submit]");
+    await teacher.waitForSelector("tbody tr:nth-child(3)");
+    await teacher.selectOption("#gradeFilter", "6A2");
+    assert.equal(await teacher.locator("tbody tr").count(), 2);
+    await teacher.selectOption("#gradeFilter", "");
+    await teacher.fill("#findStudent", "nguyen");
+    assert.equal(await teacher.locator("tbody tr").count(), 1);
+    await teacher.click("[data-edit]");
+    await teacher.fill("[name=class_name]", "6A3");
+    await teacher.click("[type=submit]");
+    await teacher.waitForSelector("tbody tr:nth-child(3)");
+    const account = await open(origin + "#student");
+    await account.fill("[name=student]", "001");
+    await account.fill("[name=fullname]", "Nguyễn   Minh Anh");
+    await account.fill("[name=class_name]", "6a1");
+    await account.click("[type=submit]");
+    await account.getByText(/Thông tin chưa khớp/).waitFor();
+    await account.fill("[name=class_name]", "6a3");
+    await account.click("[type=submit]");
+    await account.waitForSelector("#studentOut");
+    await account.click("#examLink");
+    await account.waitForSelector("[name=code]");
+    assert.match(await account.textContent(".note"), /Nguyễn Minh Anh · 001 · Lớp 6A3/);
+    await account.click(".tabs a[href='#lessons']");
+    await account.click(".track a[href='#lesson-1']");
+    await account.fill("#practiceInput", await account.evaluate(() => lessons[0][3]));
+    await account.waitForSelector(".result");
+    await account.click("#studentLink");
+    await account.click("#studentOut");
+    await account.click(".tabs a[href='#progress']");
+    await account.waitForSelector(".records");
+    assert.equal(await account.locator(".record").count(), 0);
+    await account.close();
+    await teacher.click("#refreshRoster");
+    await teacher.waitForSelector("tbody tr:nth-child(3)");
+    await teacher.fill("#findStudent", "001");
+    assert.equal(await teacher.textContent("tbody td:nth-child(5)"), "1");
+    await teacher.click("[data-lock]");
+    await teacher.click("#accept");
+    await teacher.getByText("Đã khóa", { exact: true }).waitFor();
+    await teacher.click("[data-lock]");
+    await teacher.click("#accept");
+    await teacher.waitForSelector("[data-lock]");
+    await teacher.click("#rooms");
+    console.log("OK: roster, Excel paste, login, room identity, private local progress, logout, lock");
     await teacher.click("#new");
     await teacher.selectOption("#pickLesson", "15");
     assert.equal(await teacher.inputValue("[name=title]"), "Thơ bốn dòng");

@@ -154,5 +154,105 @@ language sql security invoker set search_path='' as $$select mb.mb_admin(op,data
 revoke all on function public.mb_admin(text,jsonb) from public,anon,authenticated;
 grant execute on function public.mb_admin(text,jsonb) to authenticated;
 notify pgrst,'reload schema';
-commit;
 
+-- Danh sách học sinh do giáo viên quản lý. Không lấy dữ liệu tự khai từ các bài thi.
+create table mb.students (
+ student text primary key check(student ~ '^[A-Z0-9_.-]{1,32}$'),
+ fullname text not null check(length(fullname) between 1 and 100),
+ class_name text not null check(length(class_name) between 1 and 24),
+ active boolean not null default true,
+ local_id uuid not null default gen_random_uuid(),
+ last_login timestamptz,
+ logins integer not null default 0
+);
+alter table mb.students enable row level security;
+revoke all on mb.students from public,anon,authenticated;
+
+create function mb.student_match(s mb.students, pupil text, grade text)
+returns boolean language sql immutable security invoker set search_path='' as $$
+ select s.active and lower(s.fullname)=lower(normalize(btrim(pupil),NFC))
+  and s.class_name=upper(normalize(btrim(grade),NFC))
+$$;
+
+-- An enrolled ID must match the roster even when using a direct room link.
+-- The trigger runs inside mb_start, which already has the required privileges.
+create function mb.check_entry_student() returns trigger
+language plpgsql security invoker set search_path='' as $$
+declare s mb.students;
+begin
+ select * into s from mb.students where student=new.student;
+ if found and mb.student_match(s,new.fullname,new.class_name) is not true then
+  raise exception 'Thông tin chưa khớp hoặc tài khoản đã khóa. Hãy liên hệ giáo viên.';
+ end if;
+ return new;
+end $$;
+create trigger check_student before insert on mb.entries
+ for each row execute function mb.check_entry_student();
+
+-- Returns only a browser storage namespace, never an authorization token or a roster row.
+create function mb.student_login(sid text,pupil text,grade text) returns jsonb
+language plpgsql security definer set search_path='' as $$
+declare storage_id uuid;
+begin
+ if length(sid)<=32 and length(pupil)<=100 and length(grade)<=24 then
+  update mb.students as s set last_login=clock_timestamp(),logins=s.logins+1
+   where s.student=upper(btrim(sid)) and mb.student_match(s,pupil,grade)
+   returning local_id into storage_id;
+ end if;
+ if storage_id is null then
+  raise exception 'Thông tin chưa khớp hoặc tài khoản đã khóa. Hãy liên hệ giáo viên.';
+ end if;
+ return jsonb_build_object('local_id',storage_id);
+end $$;
+
+create function mb.roster(op text,data jsonb) returns jsonb
+language plpgsql security definer set search_path='' as $$
+declare row_data jsonb; sid text; pupil text; grade text; roster jsonb;
+begin
+ if not exists(select 1 from mb.teachers where id=auth.uid()) then
+  raise exception 'Tài khoản chưa được cấp quyền quản trị.';
+ end if;
+ if op in ('add','edit') then
+  if jsonb_typeof(data->'rows') is distinct from 'array' or
+     jsonb_array_length(data->'rows') not between 1 and (case when op='edit' then 1 else 500 end) then
+   raise exception 'Số dòng không hợp lệ.';
+  end if;
+  for row_data in select value from jsonb_array_elements(data->'rows') loop
+   sid:=upper(btrim(row_data->>'student'));
+   pupil:=normalize(btrim(regexp_replace(row_data->>'fullname','[[:space:]]+',' ','g')),NFC);
+   grade:=upper(normalize(btrim(regexp_replace(row_data->>'class_name','[[:space:]]+',' ','g')),NFC));
+   if (sid ~ '^[A-Z0-9_.-]{1,32}$' and length(pupil) between 1 and 100 and length(grade) between 1 and 24) is not true then
+    raise exception 'Kiểm tra mã học sinh, họ tên và lớp.';
+   end if;
+   if op='add' then
+    insert into mb.students(student,fullname,class_name) values(sid,pupil,grade);
+   else
+    update mb.students set fullname=pupil,class_name=grade where student=sid;
+    if not found then raise exception 'Không tìm thấy học sinh.'; end if;
+   end if;
+  end loop;
+ elsif op='status' then
+  update mb.students set active=(data->>'active')::boolean
+   where student=data->>'student' and jsonb_typeof(data->'active')='boolean';
+  if not found then raise exception 'Không thể đổi trạng thái.'; end if;
+ elsif op is distinct from 'list' then
+  raise exception 'Yêu cầu không hợp lệ.';
+ end if;
+ select coalesce(jsonb_agg(to_jsonb(r) order by class_name,student),'[]'::jsonb) into roster
+ from (select student,fullname,class_name,active,last_login,logins from mb.students) r;
+ return roster;
+exception when unique_violation then
+ raise exception 'Mã % bị trùng. Chưa thêm dòng nào.',sid;
+end $$;
+
+create function public.mb_student_login(sid text,pupil text,grade text) returns jsonb
+language sql security invoker set search_path='' as $$select mb.student_login(sid,pupil,grade)$$;
+create function public.mb_roster(op text,data jsonb) returns jsonb
+language sql security invoker set search_path='' as $$select mb.roster(op,data)$$;
+revoke all on function mb.student_match(mb.students,text,text),mb.check_entry_student(),
+ mb.student_login(text,text,text),public.mb_student_login(text,text,text),
+ mb.roster(text,jsonb),public.mb_roster(text,jsonb) from public,anon,authenticated;
+grant execute on function mb.student_login(text,text,text),public.mb_student_login(text,text,text) to anon;
+grant execute on function mb.roster(text,jsonb),public.mb_roster(text,jsonb) to authenticated;
+notify pgrst,'reload schema';
+commit;

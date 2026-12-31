@@ -1,0 +1,124 @@
+.student-login .ticket {
+  gap: 15px;
+}
+.student-login .muted {
+  font-size: 14px;
+}
+.guest {
+  text-align: center;
+  color: var(--blue);
+  font-size: 14px;
+  font-weight: 600;
+}
+.guest:hover {
+  text-decoration: underline;
+}
+nav .tabs {
+  margin-left: 12px;
+}
+#studentLink.connected:after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #0ca87e;
+}
+.account,
+.roster-form {
+  max-width: 560px;
+  margin: auto;
+}
+.account,
+.roster .sheet {
+  padding: 30px;
+}
+.account img {
+  width: 30%;
+}
+.account h1 {
+  font-size: 27px;
+  margin: 6px 0;
+}
+.account .row > div {
+  min-width: 0;
+}
+.account .pill,
+.roster .pill {
+  padding: 5px 10px;
+}
+.roster h2 {
+  font-size: 23px;
+}
+.roster .filters input,
+.roster .filters select {
+  margin: 0;
+}
+.roster .filters input {
+  min-width: min(210px, 100%);
+}
+.roster .filters select {
+  width: 190px;
+  max-width: 100%;
+}
+.roster td button {
+  padding: 6px 10px;
+  font-size: 13px;
+}
+.roster-form input[readonly] {
+  color: var(--muted);
+  background: #eef2f8;
+}
+@media (max-width: 1120px) {
+  nav.row {
+    width: 96%;
+    gap: 4px;
+  }
+  nav .tabs {
+    margin-left: 0;
+    gap: 1px;
+  }
+  nav .btn {
+    padding: 8px;
+  }
+}
+@media (min-width: 866px) and (max-width: 960px) {
+  nav .tabs svg {
+    display: none;
+  }
+  .brand {
+    font-size: 20px;
+  }
+}
+@media (max-width: 700px) {
+  .account,
+  .roster .sheet {
+    padding: 18px;
+  }
+  .account h1 {
+    font-size: 22px;
+  }
+  .student-login h2 {
+    font-size: 20px;
+  }
+  .roster .filters input {
+    flex-basis: 100%;
+  }
+  .roster .filters select {
+    flex: 1;
+  }
+  .roster .sheet > .row > .grow {
+    flex-basis: 100%;
+  }
+  .roster .sheet button {
+    font-size: 13px;
+    padding: 9px;
+  }
+  nav .tabs svg {
+    display: none;
+  }
+  nav .tabs .btn {
+    font-size: clamp(11px, 3.2vw, 14px);
+    white-space: nowrap;
+    gap: 3px;
+  }
+}

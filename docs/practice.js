@@ -42,7 +42,7 @@ const practice = (() => {
       "moi buoi chieu chung toi dap xe qua canh dong lua va tha dieu tren bai co ven song",
     ],
   };
-  const key = "mucbay.practice.v2";
+  const storageKey = () => "mucbay.practice.v2" + (signedStudent ? "." + signedStudent.local_id : "");
   let timer,
     limit = 60,
     language = "vi",
@@ -55,7 +55,7 @@ const practice = (() => {
   }
   function read() {
     try {
-      const data = JSON.parse(localStorage.getItem(key));
+      const data = JSON.parse(localStorage.getItem(storageKey()));
       if (
         Array.isArray(data?.recent) &&
         data.best &&
@@ -80,7 +80,7 @@ const practice = (() => {
     data.recent = [result, ...data.recent].slice(0, 30);
     if (result.stars) data.best[result.id] = Math.max(data.best[result.id] || 0, result.stars);
     try {
-      localStorage.setItem(key, JSON.stringify(data));
+      localStorage.setItem(storageKey(), JSON.stringify(data));
     } catch {
       toast("Trình duyệt không cho lưu tiến bộ trên máy này.");
     }
@@ -122,7 +122,7 @@ const practice = (() => {
         `${Object.keys(best).length}/30 bài hoàn thành · ${Object.values(best).reduce((n, v) => n + Number(v), 0)}/90 sao`,
         `<a class="btn primary" href="#lessons">Hành trình ${icon("arrow")}</a>`,
       ) +
-        `<section class="sheet records"><h2>Lượt luyện gần đây</h2><p class="muted">Tối đa 30 lượt trên trình duyệt này. Người dùng chung máy có thể thấy các kết quả này.</p>
+        `<section class="sheet records"><h2>Lượt luyện gần đây</h2><p class="muted">Tối đa 30 lượt trên trình duyệt này. ${signedStudent ? "Kết quả lưu riêng cho mã học sinh đang đăng nhập." : "Người dùng chung máy có thể thấy các kết quả khách."}</p>
     ${recent.length ? recent.map((r) => `<a class="record" href="${r.id ? "#lesson-" + Number(r.id) : "#home"}"><div><b>${esc(label(Number(r.id) || 0))}</b><br><small>${new Date(r.submitted).toLocaleString("vi-VN")} · ${esc(r.elapsed)} giây</small></div><b>${esc(r.wpm)} WPM</b><span>${esc(r.accuracy)}% đúng</span>${r.id ? stars(r.stars) : "<span></span>"}</a>`).join("") + `<button id="erase" class="light">Xóa tiến bộ trên máy</button>` : `<a class="btn light" href="#home">Luyện lượt đầu tiên ${icon("arrow")}</a>`}</section>`,
     );
     if ($("#erase"))
@@ -132,7 +132,7 @@ const practice = (() => {
           "<p>Xóa lịch sử và sao luyện gõ trong trình duyệt này. Điểm thi của lớp vẫn được giữ nguyên.</p>",
           "Xóa tiến bộ",
           () => {
-            localStorage.removeItem(key);
+            localStorage.removeItem(storageKey());
             progress();
           },
         );

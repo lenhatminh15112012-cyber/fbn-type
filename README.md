@@ -8,6 +8,15 @@ Ai cũng có thể luyện gõ ngay. Chọn tiếng Việt, không dấu hoặc 
 
 **Hành trình** có 6 chặng, mỗi chặng gồm 5 bài. Hoàn thành bài với độ chính xác từ 80%, 90% hoặc 98% để nhận 1, 2 hoặc 3 sao. **Tiến bộ** lưu sao tốt nhất và 30 kết quả gần đây trong trình duyệt, dùng chung giữa những người sử dụng cùng hồ sơ trình duyệt. Có thể xóa tại đây. Văn bản người tập nhập và kết quả luyện tập không được gửi lên Supabase.
 
+## Góc học sinh
+
+1. Vào [Quản trị](https://lenhatminh15112012-cyber.github.io/fbn-type/#admin), đăng nhập bằng tài khoản giáo viên rồi chọn **Quản lý học sinh**.
+2. Chọn **Thêm học sinh** hoặc **Dán từ Excel**. Sao chép đúng 3 cột **Mã HS, Họ và tên, Lớp** theo thứ tự này, bỏ hàng tiêu đề, tối đa 500 dòng mỗi lần. Hãy định dạng mã là văn bản trong Excel để giữ số 0 đầu. Mã duy nhất trên toàn hệ thống. Nếu trùng mã, cả lần nhập sẽ bị hủy.
+3. Gửi [Góc học sinh](https://lenhatminh15112012-cyber.github.io/fbn-type/#student) cho lớp. Học sinh nhập cả ba thông tin khớp danh sách. Ba thông tin này dễ được người khác biết, nên giáo viên cần đối chiếu danh tính khi tổ chức thi quan trọng.
+4. Học sinh đã đăng nhập có thể vào thi mà không cần nhập lại thông tin. Lịch sử luyện gõ được tách theo mã trên từng trình duyệt. Đăng xuất ở mục **Học sinh** trước khi nhường máy. Tải lại trang hoặc mở Quản trị cũng kết thúc phiên học. Danh sách học sinh trên Supabase ghi số lần và thời gian đăng nhập gần nhất. Giáo viên có thể tìm theo tên hoặc mã, lọc lớp, sửa tên và lớp, khóa hoặc mở khóa học sinh.
+5. Các liên kết thi cũ vẫn hoạt động. Mã đã đăng ký phải khớp danh sách và đang mở khi bắt đầu thi. Mã chưa nằm trong danh sách vẫn có thể tham gia theo cách đăng ký dự thi trước đây. Khóa một mã sẽ chặn đăng nhập và lượt thi mới của mã đó. Kết quả cũ và lượt thi đang làm không đổi. Không tự động lấy thông tin từ các bài thi trước làm tài khoản học sinh.
+
+
 ## Phòng thi trên lớp
 
 Học sinh nhập **Mã HS, Họ và tên, Lớp**. Khi dùng liên kết giáo viên gửi, học sinh vào đúng phòng sau khi điền ba ô. Từ trang chủ, học sinh bấm **Vào thi** rồi đăng ký và nhập mã phòng. Thông tin đăng ký được lưu khi bấm **Bắt đầu thi**.
@@ -22,7 +31,7 @@ Mở docs/index.html trên máy có Internet để thử bằng thông tin giả
 
 ### 1. Tạo tài khoản giáo viên
 
-1. Mở [Authentication → Users](https://supabase.com/dashboard/project/axpkrfqywvhairtlkqhc/auth/users). Chọn **Add user → Create new user**, nhập email của mình, đặt mật khẩu riêng và xác nhận tài khoản. Sao chép UID của người vừa tạo. Tắt đăng ký tài khoản công khai nếu dự án chỉ dùng cho trường. Học sinh không cần tài khoản.
+1. Mở [Authentication → Users](https://supabase.com/dashboard/project/axpkrfqywvhairtlkqhc/auth/users). Chọn **Add user → Create new user**, nhập email của mình, đặt mật khẩu riêng và xác nhận tài khoản. Sao chép UID của người vừa tạo. Tắt đăng ký tài khoản công khai nếu dự án chỉ dùng cho trường. Học sinh không cần tài khoản email. Giáo viên tạo danh sách trong mục Quản lý học sinh.
 2. Vào [SQL Editor](https://supabase.com/dashboard/project/axpkrfqywvhairtlkqhc/sql/new). Thay phần giữa hai dấu nháy bằng UID của giáo viên rồi chạy lệnh dưới đây. Quyền này áp dụng cho tất cả phòng thi trong dự án.
 
 ```sql
