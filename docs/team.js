@@ -11,7 +11,7 @@ function staffEntry(mode = "login", initial = "") {
       <button type="button" data-mode="login" aria-pressed="${!register}">Đăng nhập</button>
       <button type="button" data-mode="register" aria-pressed="${register}">Đăng ký</button>
     </div>`}
-    <p class="muted">${admin ? "Lần đầu dùng mật khẩu tạm, hãy mở liên kết riêng do quản trị chính gửi." :
+    <p class="muted">${admin ? "Lần đầu dùng mật khẩu tạm, hãy mở liên kết riêng trong lời mời quản trị." :
       register ? "Dùng địa chỉ Gmail làm tên đăng nhập. Tạo tài khoản xong, thầy cô có thể mở cuộc thi ngay." :
       "Mở cuộc thi, giao bài và xem tiến độ của học sinh đã kết nối."}</p>
     <label>${admin ? "Email quản trị" : "Gmail của thầy cô"}
@@ -123,11 +123,11 @@ async function loadTeam(op = "list", data = {}) {
     delete view.dataset.busy;
   }
   if (!view.isConnected || !adminView || access !== session) return;
-  const { owner, members, pending = [], invitation } = result;
+  const { members, pending = [], invitation } = result;
   const list = admin => members.map((m,i) => m.admin !== admin ? "" :
     `<div class="row wrap team-member"><div class="grow"><strong>${esc(m.email)}</strong>${m.me ? " (bạn)" : ""}
       <p>${m.owner ? "Quản trị chính" : m.admin ? "Quản trị viên" : m.enabled ? "Giáo viên" : "Đã khóa"}</p></div>
-      ${owner && !m.owner && !m.me ? m.admin ?
+      ${!m.owner && !m.me ? m.admin ?
         `<button class="light" data-remove="${i}">Thu hồi quyền</button>` :
         `<button class="light" data-status="${i}">${m.enabled ? "Khóa" : "Mở khóa"}</button>` : ""}</div>`).join("");
   render(`<section class="team stack">
@@ -135,9 +135,11 @@ async function loadTeam(op = "list", data = {}) {
       <button class="light" id="rooms">Về quản trị</button><button id="logout" class="light">Đăng xuất</button></div></div>
     <div class="sheet stack">
       <div class="row wrap between"><h2>Quản trị viên</h2><button class="light" id="reloadTeam">${icon("reset")}Làm mới</button></div>
-      ${list(true)}${owner ? "" : "<p>Chỉ quản trị chính có thể xem và thay đổi quyền của tài khoản khác.</p>"}
+      <p class="muted">Mọi quản trị viên đều có toàn quyền quản lý Mực Bay. Bạn không thể thu hồi quyền của chính mình hoặc của quản trị chính.</p>
+      ${list(true)}
     </div>
-    ${!owner ? "" : `<form class="sheet stack"><h2>Thêm quản trị viên</h2>
+    <form class="sheet stack"><h2>Thêm quản trị viên</h2>
+       <p>Người được cấp quyền có thể xem dữ liệu toàn trường, thêm quản trị viên và thu hồi quyền của người khác.</p>
        <label>Email quản trị viên<input name="email" type="email" maxlength="254" required autocomplete="off" placeholder="ten@gmail.com"></label>
        <p class="muted">Tài khoản mới dùng mật khẩu tạm <b>12345678</b> cùng liên kết riêng. Tài khoản đã xác nhận email giữ mật khẩu hiện tại và được cấp quyền ngay.</p>
        ${errBox}
@@ -150,12 +152,11 @@ async function loadTeam(op = "list", data = {}) {
          <button class="light" data-cancel="${i}">Hủy lời mời</button></div>`).join("")}</section>`}
       <section class="sheet stack"><h2>Giáo viên</h2>
        <p class="muted">Gmail do giáo viên tự khai. Các tài khoản này chỉ có quyền dạy học.</p>
-       ${list(false) || "<p>Chưa có tài khoản giáo viên.</p>"}</section>`}
+       ${list(false) || "<p>Chưa có tài khoản giáo viên.</p>"}</section>
   </section>`);
   $("#rooms").onclick = () => dashboard().catch(showError);
   $("#reloadTeam").onclick = () => loadTeam().catch(showError);
   $("#logout").onclick = teacherLogout;
-  if (!owner) return;
   if (invitation) showAdminInvite(data.email, invitation);
   else if (op === "grant") toast("Đã cấp quyền quản trị. Mật khẩu được giữ nguyên.");
   else if (op === "revoke") toast("Đã thu hồi quyền quản trị.");
@@ -174,7 +175,7 @@ async function loadTeam(op = "list", data = {}) {
     b.onclick = () => {
       const {id,email,enabled,admin} = members[b.dataset.remove ?? b.dataset.status];
       const action = admin ? "Thu hồi quyền" : enabled ? "Khóa" : "Mở khóa";
-      popup(action + " tài khoản?", `<p>${action} tài khoản ${esc(email)}. Dữ liệu đã tạo được giữ lại.</p>`,
+      popup(action + " tài khoản?", `<p>${action} tài khoản ${esc(email)}. ${admin ? "Các lời mời chưa kích hoạt do tài khoản này tạo sẽ hết hiệu lực." : "Dữ liệu đã tạo được giữ lại."}</p>`,
         action, () => admin ? loadTeam("revoke",{id,email}) : loadTeam("status",{id,enabled:!enabled}));
     };
   });

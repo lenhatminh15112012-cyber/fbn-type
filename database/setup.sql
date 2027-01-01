@@ -780,7 +780,7 @@ create function public.mb_study(op text,data jsonb) returns jsonb
 language sql security invoker set search_path='' as $$select mb.study(op,data)$$;
 revoke all on function mb.study(text,jsonb),public.mb_study(text,jsonb) from public,anon,authenticated;
 grant execute on function mb.study(text,jsonb),public.mb_study(text,jsonb) to anon;
--- Only the owner receives the raw, single-use invitation on issue.
+-- Only the administrator issuing the invitation receives its single-use secret.
 create table mb.admin_invites (
  email text primary key,
  invited_by uuid not null references mb.teachers(id) on delete cascade,
@@ -798,7 +798,7 @@ begin
  if (invitation ~ '^[0-9a-f]{64}$') is not true then return false; end if;
  perform 1 from mb.admin_invites i join mb.teachers t on t.id=i.invited_by
   where i.email=addr and i.token_hash=sha256(convert_to(invitation,'UTF8'))
-    and i.expires>clock_timestamp() and t.is_owner and t.enabled
+    and i.expires>clock_timestamp() and t.enabled and (t.is_owner or t.delegated_admin)
   for update of i for share of t;
  if not found then return false; end if;
  if new_user is null then return true; end if;
@@ -818,16 +818,15 @@ language sql security invoker set search_path='' as $$select mb.admin_activation
 revoke all on function mb.admin_activation(text,text,uuid),public.mb_admin_activation(text,text,uuid) from public,anon,authenticated;
 grant execute on function mb.admin_activation(text,text,uuid),public.mb_admin_activation(text,text,uuid) to service_role;
 
--- Membership is scoped to the current project. Only the primary account may delegate access.
+-- All active administrators manage accounts. The original account is protected from revocation.
 create function mb.teacher_team(op text,data jsonb) returns jsonb
 language plpgsql security definer set search_path='' as $$
-declare caller uuid:=auth.uid(); manager boolean; target_id uuid; addr text; members jsonb;
+declare caller uuid:=auth.uid(); primary_account boolean; target_id uuid; addr text; members jsonb;
  pending jsonb:='[]'; invitation text;
 begin
- select is_owner into manager from mb.teachers where id=caller and enabled and (is_owner or delegated_admin) for share;
+ select is_owner into primary_account from mb.teachers where id=caller and enabled and (is_owner or delegated_admin) for share;
  if not found then raise exception 'Tài khoản chưa được cấp quyền quản trị.'; end if;
  if op is distinct from 'list' then
-  if not manager then raise exception 'Chỉ quản trị chính mới được thay đổi quyền.'; end if;
   addr:=lower(btrim(data->>'email'));
   if op in ('grant','reissue') then
    if (length(addr) between 5 and 254 and addr ~ '^[a-z0-9_%+-][a-z0-9._%+-]*@[a-z0-9][a-z0-9.-]*[.][a-z]{2,63}$'
@@ -872,12 +871,10 @@ begin
  select coalesce(jsonb_agg(jsonb_build_object('email',coalesce(u.raw_app_meta_data->>'mb_gmail',u.email),
   'id',t.id,'owner',t.is_owner,'me',t.id=caller,'admin',t.is_owner or t.delegated_admin,'enabled',t.enabled)
   order by t.is_owner desc,t.delegated_admin desc,u.email),'[]') into members
- from mb.teachers t join auth.users u on u.id=t.id where manager or t.id=caller;
- if manager then
-  select coalesce(jsonb_agg(jsonb_build_object('email',email,'expires',expires) order by expires desc),'[]')
-   into pending from mb.admin_invites;
- end if;
- return jsonb_build_object('owner',manager,'members',members,'total',jsonb_array_length(members),
+ from mb.teachers t join auth.users u on u.id=t.id;
+ select coalesce(jsonb_agg(jsonb_build_object('email',email,'expires',expires) order by expires desc),'[]')
+  into pending from mb.admin_invites;
+ return jsonb_build_object('owner',primary_account,'members',members,'total',jsonb_array_length(members),
   'pending',pending,'invitation',invitation);
 end $$;
 create function public.mb_teacher_team(op text,data jsonb) returns jsonb

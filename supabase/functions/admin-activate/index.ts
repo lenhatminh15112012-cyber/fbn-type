@@ -1,4 +1,4 @@
-// No user session yet. A one-time, owner-issued secret authorizes activation.
+// No user session yet. A one-time, admin-issued secret authorizes activation.
 // Never pass the shared temporary password to Auth or update existing users.
 const headers = {
   "Access-Control-Allow-Origin": "https://lenhatminh15112012-cyber.github.io",
@@ -8,7 +8,7 @@ const headers = {
 };
 const fail = (message: string, status = 400) =>
   Response.json({ code: "P0001", message }, { status, headers });
-const expired = () => fail("Email hoặc liên kết không đúng, đã hết hạn hoặc đã được dùng. Hãy liên hệ quản trị chính.");
+const expired = () => fail("Email hoặc liên kết không đúng, đã hết hạn hoặc đã được dùng. Hãy liên hệ quản trị viên đã mời bạn.");
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response(null, { headers });
@@ -40,11 +40,11 @@ Deno.serve(async (req: Request) => {
     const created = await post("/auth/v1/admin/users", {
       email, password, email_confirm: true, app_metadata: { mb_admin_signup: true },
     });
-    if (!created.ok) return fail("Chưa tạo được tài khoản. Hãy thử mật khẩu mạnh hơn hoặc liên hệ quản trị chính.");
+    if (!created.ok) return fail("Chưa tạo được tài khoản. Hãy thử mật khẩu mạnh hơn hoặc liên hệ quản trị viên đã mời bạn.");
     const user = await created.json();
     if (!user?.id || !await authorize(user.id)) return expired();
     return Response.json({ ok: true }, { headers });
   } catch {
-    return fail("Chưa kết nối được dịch vụ kích hoạt. Hãy thử lại hoặc liên hệ quản trị chính.", 503);
+    return fail("Chưa kết nối được dịch vụ kích hoạt. Hãy thử lại hoặc liên hệ quản trị viên đã mời bạn.", 503);
   }
 });

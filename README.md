@@ -18,10 +18,10 @@ Sau khi xem kết quả, chọn **Giáo viên** hoặc **Học sinh**. Chọn **
 ## Quản trị
 
 1. Đăng nhập bằng tài khoản quản trị có sẵn ở [Quản trị](https://lenhatminh15112012-cyber.github.io/fbn-type/#admin). Cổng này không có đăng ký công khai.
-2. Quản trị chính vào **Quản lý tài khoản → Thêm quản trị viên**, nhập email rồi bấm **Cấp quyền**. Tài khoản quản trị riêng đã xác nhận email được cấp quyền ngay và giữ nguyên mật khẩu. Tài khoản giáo viên vẫn chỉ có quyền dạy học.
+2. Quản trị viên vào **Quản lý tài khoản → Thêm quản trị viên**, nhập email rồi bấm **Cấp quyền**. Tài khoản quản trị riêng đã xác nhận email được cấp quyền ngay và giữ nguyên mật khẩu. Tài khoản giáo viên vẫn chỉ có quyền dạy học.
 3. Với email mới, dùng **Soạn email** để mở thư đã điền sẵn rồi tự gửi cho đúng người nhận. Có thể dùng **Chép liên kết** để gửi riêng kèm mật khẩu tạm hiển thị trong hộp thoại. Website không tự gửi thư. Liên kết dùng một lần trong 24 giờ. Mục **Chờ kích hoạt** cho phép tạo lại liên kết hoặc hủy lời mời. Cả hai thao tác đều vô hiệu hóa liên kết cũ.
 4. Người được mời mở liên kết, nhập email, mật khẩu tạm và mật khẩu mới từ 10 ký tự. Lần sau đăng nhập bằng mật khẩu mới ở trang Quản trị. Chỉ có email và mật khẩu tạm thì không vào được tài khoản.
-5. Quản trị chính có thể thu hồi quyền quản trị hoặc khóa, mở khóa tài khoản giáo viên. Máy chủ kiểm tra quyền mỗi lần truy cập dữ liệu.
+5. Mọi quản trị viên đều có quyền quản lý toàn trường, kể cả thêm và thu hồi quyền quản trị, quản lý lời mời, khóa hoặc mở khóa giáo viên. Không ai được tự thu hồi quyền hoặc gỡ tài khoản quản trị chính. Lời mời đang chờ do người bị thu hồi quyền tạo sẽ hết hiệu lực ngay. Máy chủ kiểm tra quyền mỗi lần truy cập dữ liệu.
 6. Tài khoản giáo viên không có quyền quản lý tài khoản, thay đổi danh sách học sinh hoặc cấu hình website. Giáo viên thấy mã học sinh riêng trong các bảng kết quả thay cho mã FBN đăng nhập. Phòng thi có mã dự thi riêng cho từng em.
 
 ## Giao học phần và theo dõi tiến độ
@@ -101,7 +101,7 @@ on conflict (id) do update set is_owner = true;
 
 4. Triển khai hàm Supabase `teacher-activate` từ `supabase/functions/teacher-activate/index.ts` với `verify_jwt = false`. Hàm chỉ tạo tài khoản dạy học. Gmail là tên đăng nhập tự khai, không được xác minh qua thư. Không sử dụng địa chỉ này làm bằng chứng về danh tính hoặc quyền quản trị. Supabase Auth dùng định danh nội bộ với tên máy của dự án, khớp với hàm teacherAlias trong docs/api.js. Không có chức năng đặt lại mật khẩu qua Gmail. Đặt nguồn CORS khớp với địa chỉ của website. Chỉ dùng khóa dịch vụ trong môi trường máy chủ.
 
-5. Triển khai hàm `admin-activate` từ `supabase/functions/admin-activate/index.ts` với `verify_jwt = false` và cùng nguồn CORS. Hàm xác thực bằng liên kết riêng trước khi tạo tài khoản và kiểm tra lại quyền lúc kích hoạt. Chỉ dịch vụ máy chủ được gọi `mb_admin_activation`. Khi kích hoạt bị gián đoạn sau khi đã tạo tài khoản, quản trị chính kiểm tra lại đúng người nhận rồi cấp quyền lại cho cùng email. Không chia sẻ liên kết công khai.
+5. Triển khai hàm `admin-activate` từ `supabase/functions/admin-activate/index.ts` với `verify_jwt = false` và cùng nguồn CORS. Hàm xác thực bằng liên kết riêng trước khi tạo tài khoản và kiểm tra lại quyền lúc kích hoạt. Chỉ dịch vụ máy chủ được gọi `mb_admin_activation`. Khi kích hoạt bị gián đoạn sau khi đã tạo tài khoản, quản trị viên kiểm tra lại đúng người nhận rồi cấp quyền lại cho cùng email. Không chia sẻ liên kết công khai.
 
 ### 2. Bật GitHub Pages
 
