@@ -97,7 +97,7 @@ $("#help").onclick = () =>
     : location.hash === "#student"
       ? popup(
           "Góc học sinh",
-          "<p>Đăng ký một lần bằng mã HS, họ tên và lớp. Nếu giáo viên đã tạo tài khoản, em có thể đăng nhập ngay bằng họ tên và mã HS.</p><p>Khi thi hay thi đấu, em cần xác nhận thêm lớp. Chọn Học sinh rồi Đăng xuất khi học xong.</p>",
+          "<p>Đăng nhập bằng họ tên, lớp và mã FBN. Nếu giáo viên đã thêm em vào danh sách, em không cần đăng ký lại.</p><p>Mở Học sinh để xem bài được giao và đăng xuất khi học xong.</p>",
         )
       : document.body.classList.contains("learning")
         ? practice.help()
@@ -293,14 +293,7 @@ function resultsStudent(r, title) {
 }
 function adminLogin() {
   adminView = true;
-  render(`<form class="center card stack"><div class="row"><span class="badge">${icon("shield")}</span><h2>Quản trị giáo viên</h2></div>
- ${demo ? '<p class="note">Chế độ thử trên máy này cho phép xem và sửa mọi dữ liệu mẫu. Không nhập thông tin thật của học sinh.</p>' : '<label>Email giáo viên<input name="email" type="email" required autocomplete="username"></label><label>Mật khẩu<input name="password" type="password" required autocomplete="current-password"></label>'}
- ${errBox}<button type="submit" class="primary wide">${demo ? "Mở trang quản trị mẫu" : "Đăng nhập"} ${icon("arrow")}</button></form>`);
-  bindForm(async (f) => {
-    const items = await login(f.elements.email?.value.trim(), f.elements.password?.value);
-    if (f.isConnected) await dashboard(items);
-    else access = "";
-  });
+  teacherEntry();
 }
 async function teacherLogout() {
   const token = access;
@@ -321,8 +314,8 @@ async function dashboard(items) {
   if (!adminView) return;
   const all = items;
   items = all.filter((e) => !!e.archived === archivedView);
-  render(`<section class="stack"><div class="row between wrap"><h1>${archivedView ? "Phòng đã lưu trữ" : "Quản lý phần thi"}</h1>
- <div class="row actions wrap">${online ? `<button class="light" id="manageTeam">${icon("shield")}Quản trị viên</button><button class="light" id="manageCups">${icon("cup")}Giải đấu</button><button class="light" id="manageStudents">${icon("class")}Quản lý học sinh</button>` : ""}<button class="light" id="archives">${archivedView ? "Về quản lý" : "Lưu trữ (" + all.filter((e) => e.archived).length + ")"}</button><button class="light" id="logout">Đăng xuất</button><button class="primary" id="new">${icon("plus")}Tạo phần thi</button></div></div>
+  render(`<section class="stack"><div class="row between wrap"><h1>${archivedView ? "Phòng đã lưu trữ" : "Góc giáo viên"}</h1>
+ <div class="row actions wrap">${online ? `<button class="light" id="manageClass">${icon("map")}Học phần và tiến độ</button><button class="light" id="manageTeam">${icon("shield")}Quản trị viên</button><button class="light" id="manageCups">${icon("cup")}Giải đấu</button><button class="light" id="manageStudents">${icon("class")}Quản lý học sinh</button>` : ""}<button class="light" id="archives">${archivedView ? "Về quản lý" : "Lưu trữ (" + all.filter((e) => e.archived).length + ")"}</button><button class="light" id="logout">Đăng xuất</button><button class="primary" id="new">${icon("plus")}Mở cuộc thi</button></div></div>
  <div class="row between wrap"><p class="muted">Gửi liên kết hoặc mã phòng cho học sinh. Khi đóng phòng, những em đang thi vẫn có thể nộp bài.</p><button id="refreshExams" class="light">${icon("reset")}Làm mới</button></div>
  ${errBox}<div class="list">${
    items
@@ -343,7 +336,7 @@ async function dashboard(items) {
      .join("") ||
    (archivedView
      ? '<div class="card panel">Chưa có phòng nào trong kho lưu trữ.</div>'
-     : '<div class="card panel">Chưa có phần thi. Chọn “Tạo phần thi” để nhập văn bản đầu tiên.</div>')
+     : '<div class="card panel">Chưa có phần thi. Chọn “Mở cuộc thi” để nhập văn bản đầu tiên.</div>')
  }</div></section>`);
   $("#archives").onclick = () => {
     archivedView = !archivedView;
@@ -351,6 +344,7 @@ async function dashboard(items) {
   };
   $("#logout").onclick = teacherLogout;
   $("#refreshExams").onclick = () => dashboard().catch(showError);
+  if ($("#manageClass")) $("#manageClass").onclick = () => classroom();
   if ($("#manageTeam")) $("#manageTeam").onclick = () => loadTeam().catch(showError);
   if ($("#manageCups")) $("#manageCups").onclick = () => arena.open(true);
   if ($("#manageStudents")) $("#manageStudents").onclick = (e) => loadRoster(e.currentTarget);
@@ -401,7 +395,7 @@ function editor(e = {}, clone = false) {
  ${!e.code ? `<label>Chọn bài mẫu (tùy chọn)<select id="pickLesson"><option value="">Chọn để điền nhanh nội dung</option>${lessons.map(([name], i) => `<option value="${i + 1}">Bài ${i + 1} · ${esc(name)}</option>`).join("")}</select></label>` : ""}
  <label>Tên phần thi<input name="title" value="${esc(e.title)}" required maxlength="100" placeholder="Ví dụ: Ngữ văn 6 – Bài thơ mùa xuân"></label>
  <div class="split">
- <label>Lớp dự thi<input name="grade" value="${esc(e.class_name)}" maxlength="24" placeholder="Để trống cho mọi lớp"></label>
+ <label>Lớp dự thi<input name="grade" value="${esc(e.class_name)}" maxlength="24" placeholder="Ví dụ 6A1"></label>
  <label>Thời gian (giây)<input name="seconds" type="number" value="${e.seconds || 180}" required min="30" max="3600"></label>
  </div>
  <label>Văn bản học trên lớp<textarea rows="7" name="passage" placeholder="Dán đoạn văn hoặc bài thơ vào đây. Mỗi lần xuống dòng sẽ được tính là một ký tự." required>${esc(e.passage)}</textarea></label>
@@ -578,10 +572,13 @@ function welcome(plain = false) {
         <p>Em gõ đúng <b>${r.correct}/${r.typed}</b> ký tự đã nhập trong ${r.elapsed} giây.${r.typed < r.total ? ` Câu mẫu có ${r.total} ký tự.` : ""}</p>
         <div class="metrics"><div><b>${r.wpm}</b>WPM</div><div><b>${r.accuracy}%</b>Chính xác</div><div><b>${r.typed - r.correct}</b>Lỗi</div></div>
         <section class="coach"><h2>${icon("target")} ${esc(advice.topic)}</h2><p>${esc(advice.tip)}</p></section>
-        <p>Lượt thử này không được lưu. Đăng ký để luyện 30 bài và theo dõi tiến bộ của em.</p>
-        <div class="row wrap"><button class="light grow" id="retry">${icon("reset")}Gõ lại</button>
-          <a class="btn primary grow" href="#register">Đăng ký ${icon("arrow")}</a></div>
-        <a class="guest" href="#student">Đã có tài khoản? Đăng nhập</a>
+        <h2 class="pick-title">Bạn là giáo viên hay học sinh?</h2>
+        <div class="role-choices">
+          <a class="btn" href="#admin">${icon("class")}Giáo viên<small>Mở cuộc thi, giao bài và xem tiến độ lớp</small></a>
+          <a class="btn" href="#student">${icon("keys")}Học sinh<small>Luyện gõ, làm bài được giao và dự thi</small></a>
+        </div>
+        <div class="row wrap between"><small>Lượt gõ thử không được lưu.</small>
+          <button class="plain" id="retry">${icon("reset")}Gõ lại</button></div>
       </section>`);
       $("#retry").onclick = () => welcome(plain);
       $("#trialTitle").focus({ preventScroll: true });

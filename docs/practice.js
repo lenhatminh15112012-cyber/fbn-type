@@ -478,6 +478,11 @@ const practice = (() => {
       showTyped();
       if (start === null && answer) {
         start = performance.now();
+        if (lesson && signedStudent?.tasks.some((task) => task.lesson === id)) {
+          studyCall("begin_lesson", { token: signedStudent.study_token, lesson: id }).catch(() => {
+            if (field.isConnected) toast("Chưa báo được trạng thái bắt đầu. Em vẫn có thể làm bài.");
+          });
+        }
         timer = setInterval(tick, 200);
         if (!lesson) $("#change").hidden = true;
       }

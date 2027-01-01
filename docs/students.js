@@ -18,7 +18,7 @@ function detailsFrom(form) {
 }
 function studentFields(s = {}, edit = false) {
   return (
-    field("Mã HS", "student", "card", "Nhập mã học sinh", 32, s, edit) +
+    field("Mã FBN", "student", "card", "Ví dụ FBN2000", 32, s, edit) +
     field("Họ và tên", "fullname", "user", "Nhập họ và tên", 100, s) +
     field("Lớp", "class_name", "class", "Ví dụ 6A1", 24, s)
   );
@@ -32,7 +32,8 @@ function showStudent(register = false, initial = {}) {
     const next = lessons.findIndex((_, i) => !best[i + 1]) + 1;
     render(`<section class="sheet account stack">
       <div class="row"><img src="mascot.svg" alt=""><div><span class="pill ok">Đã đăng nhập</span>
-       <h1>${esc(s.fullname)}</h1><p>Mã HS ${esc(s.student)}${s.class_name ? ` · Lớp ${esc(s.class_name)}` : ""}</p></div></div>
+       <h1>${esc(s.fullname)}</h1><p>Mã FBN · ${esc(s.student)}${s.class_name ? ` · Lớp ${esc(s.class_name)}` : ""}</p></div></div>
+      <div id="assigned"></div>
       <div class="journey-summary"><div class="row between"><b>${done}/30 bài hoàn thành</b><span>★ ${Object.values(best).reduce((n, v) => n + v, 0)}/90</span></div>
       <progress value="${done}" max="30" aria-label="Số bài hoàn thành"></progress>
       <p>${next ? `Bài ${next} · ${esc(lessons[next - 1][0])}` : "Em đã hoàn thành cả 30 bài!"}</p></div>
@@ -44,6 +45,7 @@ function showStudent(register = false, initial = {}) {
       <small>Hãy đăng xuất trước khi nhường máy cho bạn. Tải lại trang hoặc mở Quản trị cũng kết thúc phiên học.</small>
       <button id="studentOut" class="light">Đăng xuất</button>
     </section>`);
+    studentTasks(s);
     $("#studentOut").onclick = () => {
       arena.logout();
       route();
@@ -57,12 +59,12 @@ function showStudent(register = false, initial = {}) {
     <form class="card ticket stack" autocomplete="off">
     <div class="login-choice"><button type="button" id="signIn" aria-pressed="${!register}">Đăng nhập</button><button id="signUp" type="button" aria-pressed="${register}">Đăng ký</button></div>
     <h2>${title}</h2>
-    <p class="muted">${register ? "Nếu thầy cô đã thêm em vào danh sách lớp, hãy chọn Đăng nhập." : "Nhập đúng họ tên có dấu và mã HS đã đăng ký."}</p>
+    <p class="muted">${register ? "Nếu thầy cô đã thêm em vào danh sách lớp, hãy chọn Đăng nhập." : "Nhập họ tên có dấu, lớp và mã FBN. Mã học sinh cũ vẫn dùng được."}</p>
     ${field("Họ và tên", "fullname", "user", "Nhập họ và tên", 100, initial)}
-    ${field("Mã HS", "student", "card", "Nhập mã học sinh", 32, initial)}
-    ${register ? field("Lớp", "class_name", "class", "Ví dụ 6A1", 24, initial) : ""}
+    ${field("Lớp", "class_name", "class", "Ví dụ 6A1", 24, initial)}
+    ${field("Mã FBN", "student", "card", "Ví dụ FBN2000", 32, initial)}
     ${errBox}<button type="submit" class="primary wide">${register ? "Tạo tài khoản" : "Đăng nhập"} ${icon("arrow")}</button>
-    <small>${register ? "Giáo viên quản lý mã HS, họ tên và lớp của em. " : ""}Giữ riêng mã HS và đăng xuất khi dùng xong máy chung.</small>
+    <small>${register ? "Giáo viên quản lý mã HS, họ tên và lớp của em. " : ""}Giữ riêng mã FBN và đăng xuất khi dùng xong máy chung.</small>
     <a class="guest" href="#welcome">Về trang giới thiệu</a>
     </form></section>`);
   const change = (mode) => {
@@ -75,16 +77,13 @@ function showStudent(register = false, initial = {}) {
   $("#signUp").onclick = () => change(true);
   $("#signIn").onclick = () => change(false);
   bindForm(async (f) => {
-    const student = val(f, "student").toUpperCase(),
-      fullname = val(f, "fullname");
-    if (!/^[A-Z0-9_.-]{1,32}$/.test(student))
-      throw Error("Mã HS chỉ gồm chữ cái A–Z, số, dấu chấm, gạch ngang hoặc gạch dưới.");
-    if (!fullname) throw Error("Hãy nhập họ và tên đã đăng ký.");
-    const s = register ? detailsFrom(f) : { student, fullname };
+    const s = detailsFrom(f);
+    if (register && !/^FBN[0-9]+$/.test(s.student))
+      throw Error("Mã FBN gồm FBN và các chữ số, ví dụ FBN2000.");
     const info = await studyCall(register ? "register" : "login", s);
     if (!f.isConnected) return;
     if (!info?.study_token) throw Error("Không thể xác nhận đăng nhập.");
-    signedStudent = { ...s, local_id: info.local_id, study_token: info.study_token };
+    signedStudent = { ...s, local_id: info.local_id, study_token: info.study_token, tasks: info.tasks || [] };
     practice.restore(signedStudent, info);
     if (location.hash === "#register") history.replaceState(null, "", "#student");
     route();
@@ -166,7 +165,7 @@ function showRoster(rows, filter = { q: "", grade: "" }) {
       body.innerHTML = `<p class="note">${rows.length ? "Không tìm thấy học sinh phù hợp." : "Chưa có học sinh. Thêm từng em hoặc dán danh sách lớp từ Excel để các em đăng nhập."}</p>`;
       return;
     }
-    body.innerHTML = `<div class="table"><table><thead><tr><th>Mã HS</th><th>Họ và tên</th><th>Lớp</th><th>Đăng nhập gần nhất</th><th>Số lần</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+    body.innerHTML = `<div class="table"><table><thead><tr><th>Mã FBN</th><th>Họ và tên</th><th>Lớp</th><th>Đăng nhập gần nhất</th><th>Số lần</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
       <tbody>${display.map((s, i) => `<tr><td>${esc(s.student)}</td><td>${esc(s.fullname)}</td><td>${esc(s.class_name)}</td><td>${s.last_login ? stamp(s.last_login) : "Chưa đăng nhập"}</td><td>${s.logins}</td><td><span class="pill ${s.active ? "ok" : "off"}">${s.active ? "Đang mở" : "Đã khóa"}</span></td><td><div class="row"><button class="light" data-edit="${i}">Sửa</button><button class="light" data-lock="${i}">${s.active ? "Khóa" : "Mở khóa"}</button></div></td></tr>`).join("")}</tbody></table></div>`;
     body.onclick = (event) => {
       const edit = event.target.closest("[data-edit]");
@@ -191,7 +190,7 @@ function showRoster(rows, filter = { q: "", grade: "" }) {
   function editStudent(existing = null, bulk = false) {
     render(`<form class="card exam stack roster-form">
       <h2>${bulk ? "Nhập danh sách lớp" : existing ? "Sửa thông tin học sinh" : "Thêm học sinh"}</h2>
-      ${bulk ? `<p class="note">Sao chép 3 cột theo thứ tự <b>Mã HS, Họ và tên, Lớp</b> từ Excel. Bỏ hàng tiêu đề. Mỗi dòng là một học sinh, tối đa 500 dòng mỗi lần. Mã trùng sẽ dừng cả lần nhập.</p><label>Dán danh sách<textarea required rows="8" name="paste" placeholder="001&#9;Nguyễn Minh Anh&#9;6A1"></textarea></label>` : studentFields(existing || {}, !!existing)}
+      ${bulk ? `<p class="note">Sao chép 3 cột theo thứ tự <b>Mã FBN, Họ và tên, Lớp</b> từ Excel. Bỏ hàng tiêu đề. Mỗi dòng là một học sinh, tối đa 500 dòng mỗi lần. Mã trùng sẽ dừng cả lần nhập.</p><label>Dán danh sách<textarea required rows="8" name="paste" placeholder="FBN2000&#9;Nguyễn Minh Anh&#9;6A1"></textarea></label>` : studentFields(existing || {}, !!existing)}
       ${errBox}<div class="row"><button class="light" type="button" id="cancelStudent">Hủy</button>
       <button class="primary grow" type="submit">${bulk ? "Thêm danh sách" : "Lưu học sinh"}</button></div></form>`);
     $("#cancelStudent").onclick = () => showRoster(rows, filter);

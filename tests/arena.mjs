@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 const db = new PGlite();
 const uid = "00000000-0000-4000-a000-111111111111";
-await db.exec(`create role anon;create role authenticated;create schema auth;
+await db.exec(`create role service_role;create role anon;create role authenticated;create schema auth;
 create table auth.users(id uuid primary key);insert into auth.users values ('${uid}');
 create function auth.uid() returns uuid language sql as $$select '${uid}'::uuid$$;`);
 await db.exec(readFileSync(new URL("../database/setup.sql", import.meta.url), "utf8"));

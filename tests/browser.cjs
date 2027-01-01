@@ -7,7 +7,7 @@ const { PGlite } = require("@electric-sql/pglite");
 (async () => {
   const db = new PGlite(),
     uid = "00000000-0000-4000-a000-111111111111";
-  await db.exec(`create role anon; create role authenticated; create schema auth;
+  await db.exec(`create role service_role;create role anon; create role authenticated; create schema auth;
 create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz,deleted_at timestamptz,banned_until timestamptz,is_anonymous boolean default false,is_sso_user boolean default false);
 insert into auth.users(id,email,email_confirmed_at) values ('${uid}','test@example.org',now()),('00000000-0000-4000-a000-222222222222','second@example.org',now()),('00000000-0000-4000-a000-333333333333','unconfirmed@example.org',null);
 create function auth.uid() returns uuid language sql as $$select coalesce(nullif(current_setting('test.caller',true),''),'${uid}')::uuid$$;`);
@@ -20,6 +20,8 @@ create function auth.uid() returns uuid language sql as $$select coalesce(nullif
   const errors = [];
   const origin = "https://school.test/muc-bay/";
   const args = {
+    mb_teacher_request: ["data"],
+    mb_classroom: ["op", "data"],
     mb_teacher_team: ["op", "data"],
     mb_study: ["op", "data"],
     mb_arena: ["op", "data"],
@@ -55,7 +57,7 @@ create function auth.uid() returns uuid language sql as $$select coalesce(nullif
         });
       const func = path.basename(u.pathname),
         body = req.postDataJSON();
-      if (["mb_admin", "mb_roster", "mb_cup_admin", "mb_teacher_team"].includes(func))
+      if (["mb_admin", "mb_classroom", "mb_roster", "mb_cup_admin", "mb_teacher_team"].includes(func))
         assert.match(req.headers().authorization, /^Bearer (test|second)$/);
       assert.equal(req.headers().apikey, "sb_publishable_test");
       const params = args[func].map((k) =>
@@ -118,7 +120,19 @@ create function auth.uid() returns uuid language sql as $$select coalesce(nullif
     assert.match(await guest.textContent(".coach"), /thay cho/);
     assert.deepEqual(calls, []);
     assert.equal(await guest.evaluate(() => localStorage.length), 0);
-    await guest.click('.result a[href="#register"]');
+    assert.equal(await guest.locator(".role-choices a").count(),2);
+    await guest.click('.role-choices a[href="#admin"]');
+    await guest.click('[data-mode="register"]');
+    await guest.fill('[name=email]', "new.teacher@gmail.com");
+    await guest.fill('[name=classes]', "6A3");
+    await guest.click('[type=submit]');
+    await guest.waitForSelector("dialog[open]");
+    await guest.click("#cancel");
+    assert.ok(await guest.isVisible("[name=invitation]"));
+    await guest.click(".brand");
+    await guest.fill(field,sentence);
+    await guest.click('.role-choices a[href="#student"]');
+    await guest.click("#signUp");
     await guest.waitForSelector("form [name=class_name]");
     assert.equal(await guest.getAttribute("#signUp", "aria-pressed"), "true");
     await guest.click(".brand");
@@ -131,10 +145,10 @@ create function auth.uid() returns uuid language sql as $$select coalesce(nullif
     console.log("OK: guest typing, feedback, retry, no tracking, sign-up and login");
     const learner = await open(origin);
     await learner.click("#enterSchool");
-    assert.equal(await learner.locator("form input").count(), 2);
+    assert.equal(await learner.locator("form input").count(), 3);
     await learner.click("#signUp");
     await learner.fill("[name=fullname]", "Bạn Thử");
-    await learner.fill("[name=student]", "PRACTICE");
+    await learner.fill("[name=student]", "FBN1001");
     await learner.fill("[name=class_name]", "QA");
     await learner.click("form [type=submit]");
     await learner.click(".account [href='#home']");
@@ -332,14 +346,15 @@ create function auth.uid() returns uuid language sql as $$select coalesce(nullif
     await learner.reload();
     assert.equal(await learner.isVisible(".records"), false);
     await learner.fill("[name=fullname]", "bạn thử");
-    await learner.fill("[name=student]", "PRACTICE");
+    await learner.fill("[name=class_name]", "QA");
+    await learner.fill("[name=student]", "FBN1001");
     await learner.click("form [type=submit]");
     await learner.waitForSelector(".records");
     assert.equal(await learner.locator(".record").count(), 30);
     assert.ok((await learner.textContent(".learn-head")).includes("90/90"));
     assert.ok(await learner.evaluate(() => !JSON.stringify(localStorage).includes("Chào anh Minh")));
     await learner.close();
-    await db.exec("delete from mb.students where student='PRACTICE'");
+    await db.exec("delete from mb.students where student='FBN1001'");
     console.log("OK: welcome, reauthentication, errors, time, fingers, 30 lessons, private history");
     const teacher = await open(origin);
     await teacher.click("#role");
@@ -347,6 +362,11 @@ create function auth.uid() returns uuid language sql as $$select coalesce(nullif
     await teacher.fill("[name=password]", "placeholder");
     await teacher.click("[type=submit]");
     await teacher.click("#manageTeam");
+    await teacher.click("[data-invite]");
+    await teacher.click("#accept");
+    await teacher.waitForSelector("#issued");
+    assert.match(await teacher.inputValue("#issued"),/^[a-f0-9]{32}$/);
+    await teacher.click("#cancel");
     await teacher.fill(".team [name=email]", "second@example.org");
     await teacher.click(".team [type=submit]");
     await teacher.click("#accept");
@@ -382,21 +402,17 @@ create function auth.uid() returns uuid language sql as $$select coalesce(nullif
     await teacher.waitForSelector("tbody tr:nth-child(3)");
     const account = await open(origin + "#student");
     await account.fill("[name=student]", "001");
-    assert.equal(await account.locator("form input").count(), 2);
-    await account.fill("[name=fullname]", "Sai tên");
-    await account.click("[type=submit]");
-    await account.getByText(/Họ tên hoặc mã HS chưa khớp/).waitFor();
+    assert.equal(await account.locator("form input").count(), 3);
     await account.fill("[name=fullname]", "Nguyễn   Minh Anh");
+    await account.fill("[name=class_name]", "6a1");
+    await account.click("[type=submit]");
+    await account.getByText(/Họ tên, lớp hoặc mã FBN chưa khớp/).waitFor();
+    await account.fill("[name=class_name]", "6a3");
     await account.click("[type=submit]");
     await account.waitForSelector("#studentOut");
     assert.match(await account.textContent("main"), /Nguyễn Minh Anh/);
-    assert.doesNotMatch(await account.textContent("main"), /6A3/);
+    assert.match(await account.textContent("main"), /6A3/);
     await account.click("#examLink");
-    await account.fill("[name=class_name]", "6a1");
-    await account.click("[type=submit]");
-    await account.getByText(/Thông tin chưa khớp/).waitFor();
-    await account.fill("[name=class_name]", "6a3");
-    await account.click("[type=submit]");
     await account.waitForSelector("[name=code]");
     assert.match(await account.textContent(".note"), /Nguyễn Minh Anh · 001 · Lớp 6A3/);
     await account.click(".tabs a[href='#lessons']");
@@ -436,7 +452,6 @@ create function auth.uid() returns uuid language sql as $$select coalesce(nullif
 
       await p.fill("[name=student]", student);
       await p.fill("[name=fullname]", name);
-      await p.click("[type=submit]");
       await p.fill("[name=class_name]", "6A2");
       await p.click("[type=submit]");
       await p.click("[data-cup]");
@@ -492,12 +507,11 @@ create function auth.uid() returns uuid language sql as $$select coalesce(nullif
       if (!retake) await p.click("#signUp");
       await p.fill("[name=student]", sid);
       await p.fill("[name=fullname]", "Học sinh " + sid);
-      if (retake) await p.click("[type=submit]");
       await p.fill("[name=class_name]", "6a1");
       await p.click("[type=submit]");
       await p.click("#go");
-      await p.fill("#answer", sid === "HS01" ? "Nắng ấm\nSân trường.".normalize("NFD") : "Nang");
-      if (sid === "HS01") {
+      await p.fill("#answer", sid === "FBN1002" ? "Nắng ấm\nSân trường.".normalize("NFD") : "Nang");
+      if (sid === "FBN1002") {
         await p.click("#finish");
         await p.click("#accept");
       } else
@@ -506,17 +520,17 @@ create function auth.uid() returns uuid language sql as $$select coalesce(nullif
           performance.now = () => now + 31000;
         });
       await p.getByText("Đã nộp bài thành công").waitFor();
-      assert.equal(await p.locator(".metrics b").nth(1).textContent(), sid === "HS01" ? "100%" : "75%");
+      assert.equal(await p.locator(".metrics b").nth(1).textContent(), sid === "FBN1002" ? "100%" : "75%");
     };
-    await Promise.all([play("HS01"), play("HS02")]);
+    await Promise.all([play("FBN1002"), play("FBN1003")]);
     await teacher.click("[data-op=results]");
     await teacher.waitForSelector("tbody tr:nth-child(2)");
     assert.equal(await teacher.locator("tbody tr").count(), 2);
-    const first = teacher.locator("tbody tr").filter({ hasText: "HS01" });
+    const first = teacher.locator("tbody tr").filter({ hasText: "FBN1002" });
     await first.getByRole("button", { name: "Cho thi lại" }).click();
     await teacher.click("#accept");
     await teacher.getByText("Đã cho thi lại").waitFor();
-    await play("HS01", true);
+    await play("FBN1002", true);
     await teacher.click("#update");
     await teacher.getByText("Lượt trước").waitFor();
     assert.equal(await teacher.locator("tbody tr").count(), 3);
@@ -533,19 +547,42 @@ create function auth.uid() returns uuid language sql as $$select coalesce(nullif
     const newcomer = await open(origin + "#student");
     await newcomer.click("#signUp");
     assert.equal(await newcomer.locator("form input").count(), 3);
-    await newcomer.fill("[name=student]", "SELF007");
+    await newcomer.fill("[name=student]", "FBN2000");
     await newcomer.fill("[name=fullname]", "Minh An");
     await newcomer.fill("[name=class_name]", "7X");
     await newcomer.click("form [type=submit]");
-    await newcomer.click(".account a.primary");
+    await newcomer.waitForSelector("#studentOut");
+    await teacher.click("#manageClass");
+    await teacher.selectOption("#courseGrade","7X");
+    await teacher.getByText("Tiến độ lớp 7X").waitFor();
+    await teacher.selectOption("[name=lesson]","1");
+    await teacher.click(".assign-form button");
+    await teacher.click("#accept");
+    await teacher.waitForSelector("#closeCourse");
+    await teacher.getByText("Chưa bắt đầu").waitFor();
+    await newcomer.click("#refreshTasks");
+    await newcomer.click('#assigned [href="#lesson-1"]');
+    await newcomer.fill(field,"f");
+    await newcomer.waitForFunction(()=>document.querySelector("#end")?.hidden===false);
+    await teacher.click("#refreshClass");
+    await teacher.getByText("Đang làm").waitFor();
     await newcomer.fill(field, await newcomer.evaluate(() => lessons[0][3]));
     await newcomer.getByText("Đã lưu tiến độ theo mã HS.").waitFor();
     await newcomer.click("#studentLink");
+    await newcomer.getByText(/Hoàn thành · 3/).waitFor();
+    await teacher.click("#refreshClass");
+    await teacher.getByText("Hoàn thành", {exact:true}).waitFor();
+    await teacher.click("#closeCourse");
+    await teacher.click("#accept");
+    await teacher.waitForSelector("#closeCourse", {state:"detached"});
+    await newcomer.click("#refreshTasks");
+    await newcomer.getByText(/Chưa có bài được giao/).waitFor();
     await newcomer.click("#studentOut");
     await newcomer.close();
     const otherMachine = await open(origin + "#student");
-    await otherMachine.fill("[name=student]", "self007");
+    await otherMachine.fill("[name=student]", "fbn2000");
     await otherMachine.fill("[name=fullname]", "Minh An");
+    await otherMachine.fill("[name=class_name]", "7x");
     await otherMachine.click("form [type=submit]");
     assert.match(await otherMachine.textContent(".journey-summary"), /1\/30 bài hoàn thành/);
     assert.equal(await otherMachine.getAttribute(".account a.primary", "href"), "#lesson-2");
