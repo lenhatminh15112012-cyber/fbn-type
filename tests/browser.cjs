@@ -93,6 +93,32 @@ create function auth.uid() returns uuid language sql as $$select coalesce(nullif
     await learner.click(".account [href='#home']");
     await learner.waitForSelector(".keyboard .handMap");
     assert.equal(await learner.locator(".fingertip").count(), 10);
+    const checkCue = async (code, finger) => {
+      await learner.waitForFunction(
+        ({ code, finger }) => {
+          const key = document.querySelector('.cap.lit[data-code="' + code + '"]');
+          const tips = document.querySelectorAll(
+            '.handMap .marked[data-finger="' + finger + '"] .fingertip',
+          );
+          if (!key || !tips.length || document.querySelector(".struck")) return false;
+          const box = key.getBoundingClientRect();
+          return Array.from(tips).every((tip) => {
+            const pos = tip.getBoundingClientRect();
+            const x = pos.left + pos.width / 2,
+              y = pos.top + pos.height / 2;
+            return x >= box.left && x <= box.right && y >= box.top && y <= box.bottom;
+          });
+        },
+        { code, finger },
+      );
+    };
+    assert.equal(
+      await learner.evaluate(() => getComputedStyle(document.querySelector("#practiceInput")).opacity),
+      "1",
+    );
+    await checkCue("KeyM", 4);
+    await learner.click(".tabs a[href='#lessons']");
+    await learner.waitForSelector(".tracks");
     for (const [width, height] of [
       [390, 844],
       [1366, 768],
@@ -108,7 +134,7 @@ create function auth.uid() returns uuid language sql as $$select coalesce(nullif
           return (
             document.body.scrollWidth <= innerWidth &&
             Array.from(document.querySelectorAll(".handMap .fingertip")).every((nail) => {
-              const i = nail.parentNode.dataset.finger;
+              const i = nail.closest("[data-finger]").dataset.finger;
               const key = document.querySelector(
                 '.cap.rest[data-finger="' + i + '"],.cap[data-finger="8"]',
               );
@@ -120,6 +146,8 @@ create function auth.uid() returns uuid language sql as $$select coalesce(nullif
         }),
       );
     }
+    await learner.click(".tabs a[href='#home']");
+    await checkCue("KeyM", 4);
     await learner.click("#trialStart");
     await learner.keyboard.type("x");
     assert.match(await learner.textContent("#finger"), /Thử lại/);
@@ -138,9 +166,21 @@ create function auth.uid() returns uuid language sql as $$select coalesce(nullif
     await learner.click('[data-limit="30"]');
     await learner.selectOption("#language", "en");
     await learner.click("#change");
+    await learner.evaluate(() => {
+      window.strikes = [];
+      document.querySelector("#practiceInput").addEventListener("keydown", () => {
+        strikes.push(document.querySelector(".struck")?.dataset.code);
+      });
+    });
     await learner.keyboard.type("ax");
+    assert.equal(await learner.inputValue(field), "ax");
+    assert.equal(await learner.textContent("#practiceEcho"), "ax");
+    assert.equal(await learner.textContent("#practiceEcho mark"), "x");
     assert.equal(await learner.textContent("#mistakes"), "1");
     await learner.keyboard.press("Backspace");
+    assert.deepEqual(await learner.evaluate(() => window.strikes), ["KeyA", "KeyX", "Backspace"]);
+    assert.equal(await learner.textContent("#practiceEcho"), "a");
+    assert.equal(await learner.locator("#practiceEcho mark").count(), 0);
     assert.equal(await learner.textContent("#accuracy"), "100%");
     await learner.click("#toggleKeys");
     assert.equal(await learner.isVisible("#guide"), false);
@@ -152,6 +192,9 @@ create function auth.uid() returns uuid language sql as $$select coalesce(nullif
       performance.now = () => now + 31000;
     });
     await learner.waitForSelector("#retry");
+    await learner.evaluate(() => {
+      delete performance.now;
+    });
     assert.equal(await learner.isVisible("header"), true);
     assert.equal(await learner.isVisible("#suggestion"), true);
     assert.deepEqual(
@@ -186,6 +229,7 @@ create function auth.uid() returns uuid language sql as $$select coalesce(nullif
     assert.equal(await learner.textContent(".lit"), "Space");
     await learner.click("#placementToggle");
     assert.equal(await learner.locator(".marked .fingertip").count(), 2);
+    await checkCue("Space", 8);
     await learner.focus(field);
     await learner.keyboard.type(" ");
     assert.equal(await learner.textContent(".lit"), "J");
@@ -193,9 +237,40 @@ create function auth.uid() returns uuid language sql as $$select coalesce(nullif
     for (let i = 1; i <= 30; i++) {
       if (i > 1) await learner.click(".result a.primary");
       const passage = await learner.evaluate((i) => lessons[i - 1][3], i);
+      if (i === 3 || i === 4 || i === 5) {
+        const [from, to, finger] =
+          i === 3 ? ["KeyF", "KeyG", 3] : i === 4 ? ["KeyA", "KeyQ", 0] : ["KeyA", "KeyZ", 0];
+        await checkCue(from, finger);
+        await learner.fill(field, passage[0]);
+        await checkCue(to, finger);
+        await learner.keyboard.press("Backspace");
+        await checkCue(from, finger);
+      }
+      if (i === 7) {
+        await learner.fill(field, "ma má mà".normalize("NFD"));
+        assert.equal(await learner.textContent("#practiceEcho"), "ma má mà");
+        assert.equal(await learner.locator("#practiceEcho mark").count(), 0);
+        await learner.press(field, "ArrowLeft");
+        await checkCue("KeyA", 0);
+      }
+      if (i === 11) {
+        await checkCue("KeyM", 4);
+        await checkCue("ShiftLeft", 0);
+      }
+      if (i === 21) {
+        await learner.fill(field, "Đợt ");
+        await checkCue("Digit1", 0);
+        await learner.setViewportSize({ width: 390, height: 844 });
+        await checkCue("Digit1", 0);
+        await learner.setViewportSize({ width: 1366, height: 768 });
+        await checkCue("Digit1", 0);
+      }
       if (i === 15) {
         await learner.fill(field, passage.split("\n")[0]);
         assert.equal(await learner.textContent(".lit"), "Enter");
+        await checkCue("Enter", 7);
+        await learner.press(field, "Enter");
+        assert.equal(await learner.textContent("#practiceEcho"), passage.split("\n")[0] + "\n");
       }
       await learner.fill(field, passage.normalize("NFD"));
       await learner.waitForSelector(".result");

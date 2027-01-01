@@ -30,24 +30,58 @@
   stroke-width: 3.2;
   filter: drop-shadow(0 0 5px #2949da);
 }
+.handMap {
+  opacity: 0.96;
+}
+.handMap.touching .marked:not(.tapping) .fingertip {
+  fill: var(--fill, #f2f6ff);
+  stroke: #203662;
+  stroke-width: 2.2;
+  filter: none;
+}
+.handMap .tapping .fingertip {
+  fill: #008d77;
+  stroke: white;
+  stroke-width: 3.2;
+  filter: drop-shadow(0 0 6px #039779);
+}
+.cap.struck {
+  --fill: #087a66;
+  --edge: #066858;
+  color: white;
+  box-shadow:
+    0 1px #035747,
+    0 0 0 3px #b0ecde;
+  top: 2px;
+}
+.cap.mod:not(.lit, .struck) {
+  --fill: #f3f6fc;
+  --edge: #cdd8e7;
+}
 .cap .legend {
   position: relative;
   z-index: 2;
 }
-.with-hands .keyrow:nth-child(3) .cap:not(.mod) .legend {
-  transform: translateY(-31%);
+.with-hands .keyrow:nth-child(3) .cap:not(.mod) .legend,
+.with-hands .cap:is(.lit, .struck):not(.mod, [data-finger="8"]) .legend {
+  transform: translateY(-34%);
 }
-.with-hands .keyrow:nth-child(4) .legend {
+.with-hands .cap:not(.lit, .struck, .mod, [data-finger="8"]) .legend {
   text-shadow:
     0 0 3px white,
     0 0 5px white;
 }
-.with-hands .keyrow:nth-child(4) .lit,
-.with-hands .keyrow:nth-child(3) .lit:not(.rest) {
-  z-index: 3;
+.with-hands .cap:is(.lit, .struck) .legend {
+  padding-inline: 3px;
+  line-height: 1.15;
+  border-radius: 4px;
+  background: var(--fill);
 }
-.with-hands .keyrow:nth-child(4) .lit .legend {
-  text-shadow: none;
+.with-hands .cap.mod[data-finger="0"]:is(.lit, .struck) .legend {
+  margin-right: 22%;
+}
+.with-hands .cap.mod[data-finger="7"]:is(.lit, .struck) .legend {
+  margin-left: 22%;
 }
 .with-hands .keyrow:nth-child(3) .rest:after {
   display: none;
@@ -60,12 +94,20 @@
   border-radius: 4px;
   background: var(--fill, #f3f6fc);
 }
-.with-hands .keyrow:nth-child(4) .cap:not(.lit, .mod) .legend {
-  background: #ffffffbd;
+.with-hands .keyrow:nth-child(4) .cap:not(.lit, .struck, .mod) .legend {
+  background: #ffffffc9;
   border-radius: 4px;
   min-width: 1.25em;
   line-height: 1.25;
   text-align: center;
+}
+@media (max-width: 700px) {
+  .with-hands .cap:is(.lit, .struck):not(.mod, [data-finger="8"]) .legend {
+    transform: translateY(-54%);
+  }
+  .with-hands .cap:is(.lit, .struck) .legend {
+    padding-inline: 1px;
+  }
 }
 .keyboard .keyrow:nth-child(5) .cap {
   flex: 1 1 0;

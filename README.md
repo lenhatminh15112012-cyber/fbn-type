@@ -15,7 +15,9 @@ Trang đầu giới thiệu cách đặt tay, 30 bài luyện gõ tiếng Việt
 
 ## Cách đặt tay
 
-Ở trang Luyện gõ, Hành trình và cả 30 bài học, hai bàn tay nổi trên bàn phím ảo. Đặt hai ngón trỏ lên gờ F và J, các ngón còn lại theo hình. Phím và đầu ngón cần dùng sẽ sáng lên. Chọn **Ẩn bàn tay** khi đã quen. Chọn **Thử 9 phím** trước khi bắt đầu bài, sau đó gõ từng phím sáng trên sơ đồ. Lượt thử không tính thời gian, điểm hay sao. Mở [Bài 1](https://lenhatminh15112012-cyber.github.io/fbn-type/#lesson-1) để tập hai phím mốc F và J.
+Ở trang Luyện gõ, Hành trình và cả 30 bài học, hai bàn tay nổi trên bàn phím ảo. Đặt hai ngón trỏ lên gờ F và J, các ngón còn lại theo hình. Ngón tay di chuyển đến phím tiếp theo. Phím gợi ý hiện màu xanh dương, phím vừa bấm nháy xanh lá. Với chữ hoa, ngón út của tay kia chỉ vào Shift. Chọn **Ẩn bàn tay** khi đã quen. Chọn **Thử 9 phím** trước khi bắt đầu bài, sau đó gõ từng phím sáng trên sơ đồ. Lượt thử không tính thời gian, điểm hay sao. Mở [Bài 1](https://lenhatminh15112012-cyber.github.io/fbn-type/#lesson-1) để tập hai phím mốc F và J.
+
+Dòng **Em đang gõ** hiển thị chính xác những gì em nhập bên dưới bài mẫu. Ký tự chưa khớp được gạch đỏ ở cả hai dòng. Nhấn Backspace để sửa hoặc đặt con trỏ vào chỗ cần sửa. Bàn phím tiếp tục hướng dẫn từ vị trí đó. Nếu thiết bị bật chế độ giảm chuyển động, ngón tay sẽ chuyển thẳng tới phím cần gõ.
 
 ## Luyện tập tự do
 

@@ -233,16 +233,34 @@ const practice = (() => {
     [" ", "8"],
   ];
   const keys = new Map();
+  const symbols = {
+    "`": "Backquote",
+    "-": "Minus",
+    "=": "Equal",
+    "[": "BracketLeft",
+    "]": "BracketRight",
+    "\\": "Backslash",
+    ";": "Semicolon",
+    "'": "Quote",
+    ",": "Comma",
+    ".": "Period",
+    "/": "Slash",
+    " ": "Space",
+  };
   function keyboard() {
-    function cap(key, finger, mod = false) {
-      if (finger != null) keys.set(key, { finger, id: keys.size });
-      return `<span class="cap ${mod ? "mod" : ""} ${"asdfjkl;".includes(key) ? "rest" : ""}" ${finger != null ? `id="key-${keys.get(key).id}" data-finger="${finger}"` : ""}><span class="legend">${esc(key === " " ? "Space" : key.length === 1 ? key.toUpperCase() : key)}</span></span>`;
+    function cap(key, finger, mod = false, side = "") {
+      const code = mod
+        ? key + side
+        : symbols[key] || (/[0-9]/.test(key) ? "Digit" + key : "Key" + key.toUpperCase());
+      const id = keys.size;
+      if (finger != null && (!mod || key === "Enter")) keys.set(key, { finger, id });
+      return `<span data-code="${code}" class="cap ${mod ? "mod" : ""} ${"asdfjkl;".includes(key) ? "rest" : ""}" ${keys.has(key) ? `id="key-${id}"` : ""} ${finger != null ? `data-finger="${finger}"` : ""}><span class="legend">${esc(key === " " ? "Space" : key.length === 1 ? key.toUpperCase() : key)}</span></span>`;
     }
     keys.clear();
     return board
       .map(
         ([row, pattern, right, left]) =>
-          `<div class="keyrow">${left ? cap(left, null, true) : ""}${[...row].map((k, i) => cap(k, +pattern[i])).join("")}${right ? cap(right, right === "Enter" ? 7 : null, true) : ""}</div>`,
+          `<div class="keyrow">${left ? cap(left, left === "Shift" ? 0 : null, true, left === "Shift" ? "Left" : "") : ""}${[...row].map((k, i) => cap(k, +pattern[i])).join("")}${right ? cap(right, 7, true, right === "Shift" ? "Right" : "") : ""}</div>`,
       )
       .join("");
   }
@@ -287,12 +305,12 @@ const practice = (() => {
       " · Ngón " +
       fingers[k.finger] +
       (ix < 0 && ch.toLowerCase() !== plain ? " · " + ch + " (" + accents(ch) + ")" : "");
-    return { key: base, finger: k.finger, hint: $("#finger").textContent };
   }
   function help() {
     popup(
       "Cách luyện gõ",
       `<p><b>Bắt đầu từ F và J</b><br>Đặt hai ngón trỏ lên gờ F và J, hai ngón giữa lên D và K, hai ngón áp út lên S và L, hai ngón út lên A và phím chấm phẩy. Dùng ngón cái cho phím cách. Khum tay nhẹ và đưa ngón về vị trí ban đầu sau mỗi lần gõ. Bấm Thử 9 phím để làm quen mà không tính giờ.</p>
+   <p>Ngón tay di chuyển đến phím tiếp theo. Khi em nhấn phím, bàn phím ảo cũng nhấn theo. Xem chữ vừa nhập ở dòng “Em đang gõ”. Chỗ gạch đỏ là ký tự chưa khớp với bài mẫu.</p>
    <p>Bật bộ gõ tiếng Việt trên máy. Với Telex, gõ aw → ă, dd → đ, as → á. Với VNI, gõ a8 → ă, d9 → đ, a1 → á. Có thể sửa bằng Backspace.</p>
    <p>Đồng hồ chạy từ ký tự đầu tiên. WPM tính theo nhóm 5 ký tự đúng mỗi phút. Độ chính xác tính trên văn bản đã gõ sau khi sửa.</p>
    <p>Sau mỗi lượt, em có thể chọn bài ôn theo lời khuyên trên trang kết quả. Đăng nhập ở mục Học sinh để lưu tiến độ theo mã HS.</p>
@@ -324,14 +342,24 @@ const practice = (() => {
    <div class="tools row"><button id="toggleKeys" aria-label="Bàn phím ảo" title="Ẩn hoặc hiện bàn phím">${icon("keys")}</button><button id="focusMode" aria-label="Chế độ tập trung" title="Chế độ tập trung">${icon("focus")}</button></div></div>
    <div class="line"><div></div></div>
    ${lesson ? `<p class="tip">${esc(lesson[2])}</p>` : ""}
-   <div class="typebox"><div id="practiceSample"></div><textarea id="practiceInput" aria-label="Gõ theo văn bản mẫu" aria-describedby="practiceSample" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea></div>
+   <div class="typebox">
+     <div id="practiceSample" aria-label="Bài mẫu"></div>
+     <div class="typed-band">
+       <label for="practiceInput">${icon("edit")}<span>Em đang gõ</span></label>
+       <div class="typed-editor">
+         <div id="practiceEcho" aria-hidden="true"></div>
+         <textarea id="practiceInput" aria-describedby="practiceSample" placeholder="Gõ lại bài mẫu ở đây…" rows="2" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>
+       </div>
+     </div>
+   </div>
    <div class="bar row"><span id="prompt" class="row grow"></span><button id="end" class="light" hidden>Kết thúc</button>
    ${lesson ? "" : `<button id="change">${icon("swap")}Đổi bài</button>`}<button id="again">${icon("reset")}Làm lại</button></div>
    </section>
    ${guidePanel()}`,
     );
     const field = $("#practiceInput"),
-      sample = $("#practiceSample");
+      sample = $("#practiceSample"),
+      echo = $("#practiceEcho");
     let start = null,
       done = false,
       composing = false,
@@ -406,6 +434,8 @@ const practice = (() => {
       sample.scrollTop = cursor.offsetTop - parseFloat(getComputedStyle(sample).lineHeight);
     }
     function paint() {
+      // A selection event may arrive after the results have replaced the keyboard.
+      if (done || !field.isConnected) return;
       const typed = chars(answer);
       const pos = Math.min(target.length, chars(field.value.slice(0, field.selectionStart)).length);
       // Render more lines on demand for long timed sessions.
@@ -428,8 +458,8 @@ const practice = (() => {
       painted = typed;
       cursor = sample.children[pos] || sample.lastElementChild;
       cursor.classList.add("caret");
-      const nextKey = guide(target[pos] || target.at(-1));
-      hands.update(nextKey, start !== null);
+      guide(target[pos] || target.at(-1));
+      hands.update(start !== null);
       scroll();
       hint();
     }
@@ -437,6 +467,7 @@ const practice = (() => {
       if (done || !field.isConnected) return;
       if (!lesson && elapsed() >= limit) return finish();
       answer = field.value.normalize("NFC");
+      showTyped();
       if (start === null && answer) {
         start = performance.now();
         timer = setInterval(tick, 200);
@@ -459,13 +490,42 @@ const practice = (() => {
       e.preventDefault();
       toast("Hãy tự gõ từng ký tự để đo tốc độ.");
     };
-    field.onpointerdown = (e) => {
-      if (e.pointerType === "mouse") {
-        e.preventDefault();
-        focus();
+    // Keep the native caret, selection and Vietnamese input method. Only draw error
+    // highlights behind the text. The student's answer never leaves this exercise.
+    function followInput() {
+      echo.scrollTop = field.scrollTop;
+      echo.scrollLeft = field.scrollLeft;
+    }
+    function showTyped() {
+      const typed = chars(answer);
+      const fragment = document.createDocumentFragment();
+      let run = "";
+      for (let i = 0; i < typed.length; i++) {
+        const c = typed[i];
+        if (c === target[i]) {
+          run += c;
+          continue;
+        }
+        if (run) {
+          fragment.append(run);
+          run = "";
+        }
+        const mark = document.createElement("mark");
+        const begin = i;
+        if (c === "\n") mark.className = "break-error";
+        else while (i + 1 < typed.length && typed[i + 1] !== "\n" && typed[i + 1] !== target[i + 1]) i++;
+        mark.textContent = typed.slice(begin, i + 1).join("");
+        fragment.append(mark);
       }
-    };
-    field.onclick = focus;
+      if (run) fragment.append(run);
+      echo.replaceChildren(fragment);
+      followInput();
+    }
+    field.onscroll = followInput;
+    field.onkeydown = hands.press;
+    sample.onclick = focus;
+    field.onclick = paint;
+    field.onselect = paint;
     field.onkeyup = (e) => {
       if (["ArrowLeft", "ArrowRight", "ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) paint();
     };
@@ -521,9 +581,14 @@ const practice = (() => {
     document.fonts.ready.then(() => {
       if (field.isConnected) scroll();
     });
-    const resize = new ResizeObserver(scroll);
+    const resize = new ResizeObserver(() => {
+      scroll();
+      followInput();
+    });
+    resize.observe(field);
     resize.observe(sample);
     dispose = () => {
+      field.onselect = null;
       resize.disconnect();
       hands.disconnect();
     };
