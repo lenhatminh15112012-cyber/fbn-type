@@ -474,6 +474,7 @@ create function auth.uid() returns uuid language sql as $$select coalesce(nullif
     await teacher.click("#selectAll");
     await teacher.click("[type=submit]");
     await teacher.waitForSelector("#closeStage");
+    assert.equal(await teacher.locator("[data-delete-cup]").count(), 0);
     const compete = async (student, name, answer) => {
       const p = await open(origin + "#arena");
 
@@ -501,11 +502,31 @@ create function auth.uid() returns uuid language sql as $$select coalesce(nullif
     assert.equal(await teacher.textContent("#overall tbody tr:nth-child(2) .errors"), "1");
     assert.equal(await teacher.textContent("#overall tbody tr:first-child .hits"), "8");
     assert.doesNotMatch(await other.textContent("#overall"), /Ngọc Mai/);
+    assert.equal(await other.locator("[data-delete-cup]").count(), 0);
+    await other.click("#backCup");
+    await other.waitForSelector("[data-cup]");
+    assert.equal(await other.locator("[data-delete-cup]").count(), 0);
+    await teacher.click("[data-delete-cup]");
+    assert.match(await teacher.textContent("dialog"), /Cúp gõ nhanh/);
+    assert.match(await teacher.textContent("dialog"), /2 học sinh/);
+    assert.equal(await teacher.evaluate(() => document.activeElement.id), "cancel");
+    await teacher.click("#cancel");
+    assert.ok(await teacher.isVisible("#overall"));
+    await teacher.click("#backCup");
+    await teacher.waitForSelector("[data-delete-cup]");
+    await teacher.setViewportSize({width:375,height:812});
+    assert.ok(await teacher.evaluate(() => document.body.scrollWidth <= innerWidth));
+    await teacher.click("[data-delete-cup] svg");
+    assert.equal(await teacher.textContent("#accept"), "Xóa vĩnh viễn");
+    await teacher.click("#accept");
+    await teacher.getByText("Tạo giải đấu đầu tiên").waitFor();
+    await teacher.setViewportSize({width:1280,height:800});
+    await other.click("#reloadCups");
+    await other.getByText("Chưa có giải nào của em").waitFor();
     await firstPlayer.close();
     await other.close();
-    await teacher.click("#backCup");
     await teacher.click("#toAdmin");
-    console.log("OK: create, match, two logins, standings, name privacy, winner, hit/error counts");
+    console.log("OK: match, standings, finished-only deletion, cancel, confirmation and student list refresh");
     await teacher.click("#new");
     await teacher.selectOption("#pickLesson", "15");
     assert.equal(await teacher.inputValue("[name=title]"), "Thơ bốn dòng");

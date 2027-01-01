@@ -5,7 +5,7 @@ const db = new PGlite();
 const uid = "00000000-0000-4000-a000-111111111111";
 await db.exec(`create role service_role;create role anon;create role authenticated;create schema auth;
 create table auth.users(id uuid primary key, email text,raw_app_meta_data jsonb,created_at timestamptz);insert into auth.users values ('${uid}');
-create function auth.uid() returns uuid language sql as $$select '${uid}'::uuid$$;`);
+create function auth.uid() returns uuid language sql as $$select coalesce(nullif(current_setting('test.caller',true),''),'${uid}')::uuid$$;`);
 await db.exec(readFileSync(new URL("../database/setup.sql", import.meta.url), "utf8"));
 const q = async (s, p = []) => (await db.query("select " + s + " as value", p)).rows[0].value;
 const admin = (op, d = {}) => q("public.mb_admin($1,$2)", [op, JSON.stringify(d)]);
@@ -34,6 +34,7 @@ const setup = {
 const { id } = await teacher("create", setup);
 const view = () => teacher("view", { id });
 const initial = await view();
+await assert.rejects(teacher("delete", { id }), /đã kết thúc/);
 assert.equal(initial.turns.length, 12);
 assert.equal(initial.stats.length, 6);
 await db.exec("set role anon");
@@ -76,6 +77,9 @@ async function play(t) {
 for (const t of state.turns) await play(t);
 const finals = await student(1, "view");
 assert.equal(finals.stage, 2);
+await db.exec("set role authenticated");
+await assert.rejects(teacher("delete", { id }), /đã kết thúc/);
+await db.exec("set role anon");
 assert.deepEqual(
   finals.stats.filter((r) => r.stage === 2).map((x) => x.player),
   [1, 2],
@@ -83,6 +87,8 @@ assert.deepEqual(
 for (const t of finals.turns.filter((t) => t.stage === 2)) await play(t);
 const end = await student(3, "view");
 assert.equal(end.finished, true);
+await assert.rejects(student(1, "delete", { teacher: true }), /không có quyền/);
+await assert.rejects(teacher("delete", { id }), /permission denied/);
 assert.equal(end.stats.find((x) => x.stage === 2 && x.pos === 1).player, 1);
 assert.equal(end.stats.find((x) => x.stage === 1 && x.player === 5).mistakes, 6);
 await db.exec("set role authenticated");
@@ -114,6 +120,37 @@ assert.deepEqual(
     [2, 1, 1],
   ],
 );
+const creator = "00000000-0000-4000-a000-222222222222";
+const colleague = "00000000-0000-4000-a000-333333333333";
+await db.exec(`insert into auth.users(id) values ('${creator}'),('${colleague}');
+  insert into mb.teachers(id) values ('${creator}'),('${colleague}');
+  insert into mb.connections(teacher, student, grade) values ('${creator}','A0','6A'),('${creator}','A1','6A');
+  set test.caller='${creator}'; set role authenticated;`);
+await assert.rejects(teacher("delete", { id }), /quyền quản lý/);
+const members = await q("mb_roster('list','{}')");
+const own = await teacher("create", { ...setup, pools: 1, students: members.map(s => s.student) });
+await assert.rejects(teacher("delete", own), /đã kết thúc/);
+await teacher("close", { ...own, stage: 1 });
+await db.exec(`set test.caller='${colleague}'`);
+await assert.rejects(teacher("delete", own), /quyền quản lý/);
+await db.exec(`set test.caller='${creator}'`);
+assert.deepEqual(await teacher("delete", own), { deleted: own.id });
+await assert.rejects(teacher("delete", own), /Không tìm thấy/);
+await db.exec(`set test.caller='${uid}'`);
+assert.deepEqual(await teacher("delete", { id }), { deleted: id });
+assert.equal((await teacher("list")).length, 2);
+assert.deepEqual(await teacher("view", tie), drawn);
+await db.exec("set role anon");
+assert.ok(!(await student(1, "list")).some(c => c.id === id));
+await assert.rejects(student(1, "view"), /không có tên/);
+await db.exec("reset role");
+for (const target of [id, own.id]) {
+  assert.equal(await q("(select count(*)::int from mb.cups where id=$1)", [target]), 0);
+  assert.equal(await q("(select count(*)::int from mb.competitors where cup=$1)", [target]), 0);
+  assert.equal(await q("(select count(*)::int from mb.turns where cup=$1)", [target]), 0);
+}
+assert.equal(await q("(select count(*)::int from mb.students)"), rows.length);
+console.log("OK: deletion restricted to finished cups and authorized staff, no collateral changes");
 await student(1, "logout");
 await assert.rejects(student(1, "view"), /Phiên thi đấu/);
 await db.close();

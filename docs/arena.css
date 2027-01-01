@@ -69,6 +69,45 @@
 .cupCard h3 {
   margin: 8px 0 4px;
 }
+#cups .cupCard > .grow {
+  flex-basis: 240px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cupActions {
+  gap: 8px;
+}
+.cupListControls h2 {
+  min-width: 210px;
+}
+#dialog:has(.confirmDeleteCup) strong {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 680px) {
+  .arena .cupListControls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cupListControls h2 {
+    grid-column: 1 / -1;
+  }
+}
+.deleteCup {
+  color: var(--red);
+  border-color: #edb8bf;
+}
+.deleteCup:hover {
+  background: #fff0f1;
+  color: #9c1830;
+}
+.confirmDeleteCup {
+  background: var(--red);
+  border-color: #8b1c30;
+  box-shadow: 0 4px 0 #8b1c30;
+}
+.confirmDeleteCup:hover {
+  background: #9c1830;
+}
 .cupCard .pill {
   padding: 5px 11px;
 }

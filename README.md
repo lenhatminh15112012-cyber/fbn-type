@@ -64,6 +64,10 @@ Quản trị viên mở [Quản trị](https://lenhatminh15112012-cyber.github.i
 5. Khi mọi lượt đã xong, người đứng đầu mỗi bảng có bài hợp lệ tự động vào chung kết vòng tròn. Điểm chung kết tính lại từ đầu. Đồng điểm xét tổng đúng, tổng sai, tổng thời gian rồi thứ tự bốc thăm. Nếu chỉ có một bảng hoặc chỉ một bảng có bài hợp lệ thì xếp hạng trực tiếp. Khi có em vắng, giáo viên có thể **Chốt vòng** để tính bỏ các lượt chưa mở. Chỉ chốt sau khi mọi lượt đang gõ đã kết thúc.
 6. Xem kết quả từng cặp, điểm từng vòng và bảng chung cuộc ngay trong giải. Chung cuộc ưu tiên người vào chung kết theo kết quả vòng này, sau đó xếp những em còn lại theo thứ hạng trong bảng, điểm trung bình mỗi trận và các chỉ số phụ. Các chỉ số đúng, sai và chính xác ở bảng chung cuộc cộng dồn cả giải. Học sinh xem tên rút gọn và số bốc thăm của đối thủ. Giáo viên xem đủ họ tên, mã và lớp.
 
+### Xóa giải đã kết thúc
+
+Trong **Giải đấu**, chọn **Xóa giải** ở danh sách hoặc trong bảng xếp hạng chung cuộc. Kiểm tra tên giải, thời điểm tạo và số học sinh. Chọn **Hủy** để giữ giải hoặc **Xóa vĩnh viễn** để xóa lịch đấu, kết quả từng trận và bảng xếp hạng. Tài khoản và tiến độ luyện gõ vẫn được giữ. Giáo viên chỉ xóa được giải mình tạo. Quản trị viên có thể xóa mọi giải đã kết thúc.
+
 Đây là hoạt động thi đua trong lớp. Mã HS, họ tên và lớp có thể được người khác biết. Giáo viên nên giám sát trực tiếp khi cần xác nhận người thi và việc tự gõ. Máy chủ lưu các chỉ số thi đấu, không lưu câu trả lời của học sinh.
 
 

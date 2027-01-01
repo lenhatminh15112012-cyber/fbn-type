@@ -432,8 +432,18 @@ begin
  select * into c from mb.cups where id=cid;
  if not found then raise exception 'Không tìm thấy giải.'; end if;
  if teacher and not manager and c.created_by is distinct from auth.uid() then raise exception 'Không có quyền quản lý giải này.'; end if;
- if op in ('start','submit','close') then
+ if op='delete' and not teacher then raise exception 'Học sinh không có quyền xóa giải.'; end if;
+ if op in ('start','submit','close','delete') then
   select * into c from mb.cups where id=cid for update;
+  if not found then raise exception 'Không tìm thấy giải. Hãy làm mới danh sách.'; end if;
+  if op='delete' then
+   if not c.finished then raise exception 'Chỉ được xóa giải đã kết thúc.'; end if;
+   -- Remove just this cup and its dependent records in one transaction.
+   delete from mb.turns where cup=cid;
+   delete from mb.competitors where cup=cid;
+   delete from mb.cups where id=cid;
+   return jsonb_build_object('deleted',cid);
+  end if;
   phase:=(data->>'stage')::int;
   if op='close' and teacher then
    if c.finished or phase is distinct from c.stage then raise exception 'Vòng đã thay đổi. Hãy làm mới.'; end if;
@@ -488,7 +498,7 @@ begin
   order by a.seed) into players from mb.competitors a join mb.students s using(student) where a.cup=cid;
  select jsonb_agg(to_jsonb(r) order by r.stage,r.pool,r.pos) into stats from mb.cup_table(cid) r;
  select jsonb_agg(to_jsonb(r) order by r.stage,r.player,r.opponent) into schedule from mb.cup_scores(cid) r;
- return jsonb_build_object('id',cid,'revision',revision,'title',c.title,'seconds',c.seconds,'stage',c.stage,'finished',c.finished,
+ return jsonb_build_object('id',cid,'revision',revision,'title',c.title,'created',c.created,'seconds',c.seconds,'stage',c.stage,'finished',c.finished,
  'pools',c.pools,'me',me,'players',players,'stats',stats,'turns',schedule);
 end $$;
 

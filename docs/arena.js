@@ -25,6 +25,38 @@ const arena = (() => {
   const hero = () => banner("Đấu trường Mực Bay", "Chia bảng · Đấu vòng tròn · Chung kết");
   const points = `<div class="scoring"><span>Thắng <b>+3</b></span><span>Hòa <b>+1</b></span><span>Thua <b>0</b></span></div>`;
   const frame = (body) => render(`<section class="arena stack">${body}</section>`);
+  const deleteButton = (c, admin) => admin && c.finished
+    ? `<button class="light deleteCup" data-delete-cup="${c.id}" aria-label="Xóa giải ${esc(c.title)}">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg>Xóa giải</button>`
+    : "";
+  function confirmDelete(c, button) {
+    if (!c?.finished || !access || !adminView) return;
+    const run = generation, session = access;
+    popup(
+      "Xóa giải đã kết thúc?",
+      `<p><strong>${esc(c.title)}</strong><br><small>${c.total ?? c.players.length} học sinh · Tạo lúc ${stamp(c.created)}</small></p>
+       <p>Toàn bộ lịch đấu, kết quả từng trận và bảng xếp hạng của giải này sẽ bị xóa vĩnh viễn.</p>
+       <p>Tài khoản và tiến độ luyện gõ của học sinh vẫn được giữ.</p>`,
+      "Xóa vĩnh viễn",
+      async () => {
+        if (generation !== run || access !== session || !button.isConnected || button.disabled) return;
+        button.disabled = true;
+        try {
+          await call(true, "delete", { id: c.id });
+          if (generation !== run || access !== session || !button.isConnected) return;
+          open(true);
+          toast("Đã xóa giải " + c.title + ".");
+        } catch (e) {
+          if (button.isConnected) showError(e);
+        } finally {
+          button.disabled = false;
+        }
+      },
+    );
+    $("#accept").classList.add("confirmDeleteCup");
+    $("#cancel").textContent = "Hủy";
+    $("#cancel").focus();
+  }
   function logout() {
     if (signedStudent?.arena_token) call(false, "logout").catch(() => {});
     const s = signedStudent;
@@ -49,7 +81,7 @@ const arena = (() => {
     }
     frame(
       hero() +
-        `<div class="row wrap"><h2 class="grow">${admin ? "Quản lý giải đấu" : "Giải của em"}</h2>
+        `<div class="row wrap cupListControls"><h2 class="grow">${admin ? "Quản lý giải đấu" : "Giải của em"}</h2>
    <button class="light" id="rules">Thể lệ</button><button class="light" id="reloadCups">${icon("reset")}Làm mới</button>
    ${admin ? `<button id="toAdmin" class="light">Phần thi</button><button class="primary" id="newCup">${icon("plus")}Tạo giải</button>` : ""}</div>${errBox}<div id="cups" class="stack">Đang tải giải đấu…</div>`,
     );
@@ -80,13 +112,17 @@ const arena = (() => {
               (
                 c,
               ) => `<div class="sheet cupCard row wrap"><div class="grow">${badge(stageName(c))}<h3>${esc(c.title)}</h3>
-    <p>${c.total} học sinh · ${c.pools} bảng · ${c.seconds} giây/lượt</p></div>
-    <button class="light" data-cup="${c.id}">${c.finished ? "Xem xếp hạng" : "Vào giải"} ${icon("arrow")}</button></div>`,
+    <p>${c.total} học sinh · ${c.pools} bảng · ${c.seconds} giây/lượt</p>
+    ${admin && c.finished ? `<small>Tạo lúc ${stamp(c.created)}</small>` : ""}</div>
+    <div class="row wrap cupActions"><button class="light" data-cup="${c.id}">${c.finished ? "Xem xếp hạng" : "Vào giải"} ${icon("arrow")}</button>
+    ${deleteButton(c, admin)}</div></div>`,
             )
             .join("") ||
           `<div class="sheet join stack">${points}<h3>${admin ? "Tạo giải đấu đầu tiên" : "Chưa có giải nào của em"}</h3>
     <p>${admin ? "Chọn học sinh trong danh sách lớp, số bảng và văn bản để bắt đầu." : "Khi giáo viên thêm em vào giải, bấm Làm mới để xem bảng đấu."}</p></div>`;
         root.onclick = (e) => {
+          const remove = e.target.closest("[data-delete-cup]");
+          if (admin && remove) return confirmDelete(list.find(c => c.id === remove.dataset.deleteCup), remove);
           const b = e.target.closest("[data-cup]");
           if (b) view(b.dataset.cup, admin);
         };
@@ -282,7 +318,7 @@ const arena = (() => {
       .filter((t) => t.player < t.opponent)
       .sort((a, b) => b.stage - a.stage || players.get(a.player).pool - players.get(b.player).pool);
     frame(`<div class="row wrap controls"><button class="light" id="backCup">Danh sách giải</button><span class="grow"></span><button class="light" id="rules">Thể lệ</button>
-  ${!c.finished ? `<button class="light" id="reloadCup">${icon("reset")}Làm mới</button>${admin ? '<button id="closeStage" class="light">Chốt vòng</button>' : ""}` : ""}</div>
+  ${!c.finished ? `<button class="light" id="reloadCup">${icon("reset")}Làm mới</button>${admin ? '<button id="closeStage" class="light">Chốt vòng</button>' : ""}` : deleteButton(c, admin)}</div>
   ${banner(c.title, `${stageName(c)} · ${c.players.length} học sinh · ${c.seconds} giây/lượt`)}${errBox}
   ${
     c.finished
@@ -306,6 +342,8 @@ const arena = (() => {
     .join("")}</tbody></table></div></div>`);
     $("#backCup").onclick = () => open(admin);
     $("#rules").onclick = help;
+    const remove = $(".controls [data-delete-cup]");
+    if (remove) remove.onclick = () => confirmDelete(c, remove);
     if ($("#reloadCup")) $("#reloadCup").onclick = refresh;
     if ($("#closeStage"))
       $("#closeStage").onclick = () =>
