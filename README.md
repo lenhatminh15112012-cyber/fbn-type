@@ -4,7 +4,9 @@
 
 ## Bắt đầu
 
-Trang đầu giới thiệu cách đặt tay, 30 bài luyện gõ tiếng Việt và các vòng thi đấu. Chọn **Đăng nhập học sinh** hoặc **Đăng ký** để học. Giáo viên chọn **Quản trị giáo viên** ở góc trên bên phải để đăng nhập bằng email và mật khẩu riêng.
+Em có thể gõ thử một câu ngay trên trang đầu mà chưa cần tài khoản. Chọn **Gõ không dấu** trước khi bắt đầu nếu máy chưa bật bộ gõ tiếng Việt. Đồng hồ bắt đầu từ ký tự đầu tiên. Gõ hết câu hoặc bấm **Kết thúc** để xem tốc độ, độ chính xác, số lỗi và lời khuyên. Lượt thử không được lưu vào lịch sử hoặc gửi lên máy chủ.
+
+Chọn **Gõ lại** để thử lại hoặc **Đăng ký** để vào học và lưu tiến độ các bài sau. Nếu đã có tài khoản, chọn **Đăng nhập học sinh** ngay trên đầu trang. Giáo viên chọn **Quản trị giáo viên** để đăng nhập bằng email và mật khẩu riêng. Liên kết phòng thi vẫn đưa học sinh thẳng đến bước đăng nhập.
 
 ## Nhiều giáo viên cùng quản trị
 

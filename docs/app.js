@@ -37,7 +37,7 @@ function render(content) {
   app.innerHTML = content;
   $("#role").innerHTML = adminView
     ? icon("arrow") + "Trang đầu"
-    : icon("shield") + (online && !signedStudent ? "Quản trị giáo viên" : "Quản trị");
+    : icon("shield") + (online && !signedStudent ? "<span><span>Quản trị </span>giáo viên</span>" : "Quản trị");
   $("#role").href = adminView ? "#welcome" : "#admin";
   $("header").hidden = running;
   window.scrollTo(0, 0);
@@ -552,26 +552,41 @@ document
   .forEach((a, i) =>
     a.insertAdjacentHTML("afterbegin", icon(["keys", "map", "chart", "user", "cup", "card"][i])),
   );
-function welcome() {
-  render(`<section class="welcome" aria-labelledby="welcomeTitle">
-   <div class="intro">
-     <div class="intro-copy">
-       <h1 id="welcomeTitle">Luyện gõ 10 ngón<br>cùng <span>Mực Bay</span></h1>
-       <p>Từ hai phím đầu tiên đến những đoạn văn em học trên lớp, Mực Bay giúp em gõ tiếng Việt chính xác hơn và từng bước tăng tốc.</p>
-       <div class="row wrap entry-actions">
-         <a class="btn primary" id="enterSchool" href="#student">Đăng nhập học sinh ${icon("arrow")}</a>
-         <a class="btn light" href="#register">Đăng ký</a>
-       </div>
-       <small>Nếu thầy cô đã tạo tài khoản, em chỉ cần họ tên và mã HS.</small>
-     </div>
-     <img src="mascot.svg" class="welcome-mascot" alt="Chim cánh cụt Mực Bay đang luyện gõ trên bàn phím">
-   </div>
-   <ol class="tour">
-    <li><span>${icon("hand")}</span><div><h2>Đặt tay đúng</h2><p>Đặt hai ngón trỏ lên F và J. Gõ thử 9 phím theo bàn tay hướng dẫn.</p></div></li>
+function welcome(plain = false) {
+  const sentence = "Chim non tung cánh bay qua sân trường.";
+  const intro = `<div class="intro">
+    <img src="mascot.svg" class="welcome-mascot" alt="">
+    <div><h1 id="welcomeTitle">Gõ thử cùng <span>Mực Bay</span></h1>
+    <p>Gõ lại câu mẫu để xem tốc độ và độ chính xác. Em chưa cần đăng ký.</p></div>
+  </div>`;
+  const tour = `<ol class="tour">
+    <li><span>${icon("hand")}</span><div><h2>Gõ bằng 10 ngón</h2><p>Đặt hai ngón trỏ lên F và J. Ngón tay có chấm xanh sẽ chỉ phím tiếp theo.</p></div></li>
     <li><span>${icon("map")}</span><div><h2>Chinh phục 30 bài</h2><p>Luyện từ dấu thanh đến đoạn văn. Xem số sao và bài cần ôn sau mỗi lượt.</p></div></li>
     <li><span>${icon("cup")}</span><div><h2>Thi đấu cùng lớp</h2><p>Vào phòng thi của thầy cô hoặc tranh tài với các bạn qua từng vòng đấu.</p></div></li>
-   </ol>
- </section>`);
+   </ol>`;
+  practice.preview({
+    intro,
+    tour,
+    passage: plain ? sentence.normalize("NFD").replace(/\p{M}/gu, "") : sentence,
+    switchLabel: plain ? "Gõ có dấu" : "Gõ không dấu",
+    switchMode: () => welcome(!plain),
+    restart: () => welcome(plain),
+    finish(r, advice) {
+      render(`<section class="sheet result stack" aria-labelledby="trialTitle">
+        <img src="mascot.svg" alt="">
+        <h1 id="trialTitle" tabindex="-1">Kết quả gõ thử</h1>
+        <p>Em gõ đúng <b>${r.correct}/${r.typed}</b> ký tự đã nhập trong ${r.elapsed} giây.${r.typed < r.total ? ` Câu mẫu có ${r.total} ký tự.` : ""}</p>
+        <div class="metrics"><div><b>${r.wpm}</b>WPM</div><div><b>${r.accuracy}%</b>Chính xác</div><div><b>${r.typed - r.correct}</b>Lỗi</div></div>
+        <section class="coach"><h2>${icon("target")} ${esc(advice.topic)}</h2><p>${esc(advice.tip)}</p></section>
+        <p>Lượt thử này không được lưu. Đăng ký để luyện 30 bài và theo dõi tiến bộ của em.</p>
+        <div class="row wrap"><button class="light grow" id="retry">${icon("reset")}Gõ lại</button>
+          <a class="btn primary grow" href="#register">Đăng ký ${icon("arrow")}</a></div>
+        <a class="guest" href="#student">Đã có tài khoản? Đăng nhập</a>
+      </section>`);
+      $("#retry").onclick = () => welcome(plain);
+      $("#trialTitle").focus({ preventScroll: true });
+    },
+  });
 }
 function route() {
   if (running) return;
@@ -586,7 +601,9 @@ function route() {
   const learning = !gate && !["exam", "admin", "student", "arena", "welcome"].includes(page);
   document.body.classList.toggle("learning", learning);
   document.body.classList.toggle("entrance", gate || adminView);
-  document.body.classList.toggle("opening", gate && page === "welcome");
+  const opening = gate && page === "welcome";
+  document.body.classList.toggle("opening", opening);
+  $("#enterSchool").hidden = !opening;
   $(".tabs").hidden = gate || adminView;
   $("#arenaLink").hidden = !online;
   $("#studentLink").hidden = !online;

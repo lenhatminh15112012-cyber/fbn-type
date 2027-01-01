@@ -14,29 +14,29 @@
   padding-block: 36px;
 }
 .opening main {
-  padding-block: clamp(30px, 5vh, 62px);
+  margin: 0 auto;
+  width: min(980px, 92%);
+  padding-block: clamp(14px, 2.4vh, 30px) 36px;
 }
-.opening footer {
-  padding-top: 6px;
+.opening #enterSchool {
+  background: #edf2ff;
+  color: #2943a4;
+  border-color: transparent;
 }
-.welcome {
-  width: 100%;
-  max-width: 1100px;
-  margin: auto;
+.opening #enterSchool:hover {
+  background: #dce6ff;
 }
 .intro {
-  display: grid;
-  grid-template-columns: 1.03fr 1fr;
-  gap: 18px;
+  display: flex;
   align-items: center;
-}
-.intro-copy {
-  padding-block: 14px;
+  justify-content: center;
+  gap: clamp(14px, 2vw, 30px);
+  margin-bottom: 20px;
 }
 .intro h1 {
-  font-size: clamp(42px, 4.65vw, 66px);
+  font-size: clamp(32px, 3.3vw, 46px);
   font-weight: 800;
-  line-height: 1.21;
+  line-height: 1.24;
   letter-spacing: -0.05em;
 }
 .intro h1 span {
@@ -49,38 +49,57 @@
   position: absolute;
   inset: auto 0 0 1%;
   background: #ffce49;
-  height: 10px;
+  height: 8px;
   transform: rotate(-2deg);
   border-radius: 80% 25% 50% 30%;
   z-index: -1;
 }
 .intro p {
-  font-size: clamp(16px, 1.36vw, 19px);
-  line-height: 1.72;
-  margin: 22px 0 26px;
-  max-width: 520px;
+  margin-top: 8px;
   color: #42567a;
 }
 .welcome-mascot {
-  width: 100%;
+  width: clamp(115px, 18vh, 190px);
   height: auto;
 }
-.entry-actions .btn {
-  font-size: 16px;
-  padding: 13px 21px;
+.opening .stats {
+  padding-inline: 4%;
 }
-.entry-actions .light {
-  box-shadow: 0 3px #dbe4f7;
+.opening .measure {
+  flex: auto;
 }
-.intro small {
-  display: block;
-  font-size: 13px;
-  margin-top: 18px;
+.opening .typebox {
+  margin-block: 16px;
+}
+body.opening .trainer #practiceSample {
+  height: auto;
+  font-size: clamp(20px, 2.1vw, 28px);
+  font-weight: 600;
+  color: #35496a;
+}
+.opening #practiceInput,
+.opening #practiceEcho {
+  height: 1.5em;
+}
+.opening .typed-band {
+  padding-block: 10px;
+}
+.opening .result {
+  margin: 0 auto;
+  max-width: 620px;
+  gap: 14px;
+}
+.opening .result img {
+  width: 145px;
+}
+.opening .result h1 {
+  font-size: clamp(24px, 3vw, 32px);
+  outline: none;
 }
 .tour {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  margin: clamp(25px, 6vh, 68px) 0 0;
+  margin: 32px 0 0;
   padding: 26px 0;
   list-style: none;
   border: 1px solid #ccdaf4;
@@ -156,20 +175,48 @@ dialog b {
 .team .study-link {
   text-decoration: underline;
 }
-@media (max-width: 960px) {
-  .intro {
-    grid-template-columns: 1.13fr 1fr;
-    gap: 6px;
+@media (min-width: 866px) and (max-height: 850px) {
+  .opening nav.row {
+    height: 62px;
   }
+  .opening main {
+    padding-top: 10px;
+  }
+  .intro {
+    margin-bottom: 10px;
+  }
+  .intro h1 {
+    font-size: 36px;
+  }
+  .intro p {
+    margin-top: 4px;
+    font-size: 15px;
+  }
+  .welcome-mascot {
+    width: 132px;
+  }
+  .opening .typebox {
+    margin-block: 10px;
+  }
+  .opening .typed-band {
+    padding-block: 7px;
+  }
+}
+@media (max-width: 960px) {
   .tour li {
     display: block;
   }
   .tour li > span {
     margin-bottom: 12px;
   }
-  .entry-actions .btn {
-    padding: 12px 14px;
-    font-size: 15px;
+}
+@media (max-width: 865px) {
+  .opening #practiceInput,
+  .opening #practiceEcho {
+    height: 3em;
+  }
+  .intro p {
+    font-size: 14px;
   }
 }
 @media (max-width: 760px) {
@@ -181,41 +228,34 @@ dialog b {
   }
   .opening main {
     padding-block: 18px 28px;
+    width: 94%;
+  }
+  .opening nav.row {
+    width: 94%;
   }
   .intro {
-    display: flex;
-    flex-direction: column;
-    gap: 0;
-    text-align: center;
-  }
-  .intro-copy {
-    display: contents;
+    gap: 10px;
+    margin-bottom: 16px;
   }
   .intro h1 {
-    font-size: clamp(32px, 8.3vw, 44px);
+    font-size: clamp(22px, 5.5vw, 32px);
   }
   .intro p {
-    font-size: 15px;
-    line-height: 1.6;
-    margin: 14px auto 18px;
-  }
-  .intro small {
-    font-size: 12px;
-    max-width: 380px;
-    margin: 14px auto 0;
+    line-height: 1.5;
+    font-size: 13px;
+    margin-top: 5px;
   }
   .welcome-mascot {
-    order: -1;
-    width: min(55vw, 245px);
-    margin-bottom: 8px;
+    width: min(23vw, 120px);
   }
-  .entry-actions {
-    justify-content: center;
-    gap: 9px;
+  .opening .typebox {
+    margin: 10px 13px 12px;
   }
-  .entry-actions .btn {
-    padding: 11px 13px;
-    font-size: 14px;
+  .opening .trainer #practiceSample {
+    line-height: 1.55;
+  }
+  .opening .typed-band {
+    padding-block: 6px;
   }
   .tour {
     display: block;
@@ -251,20 +291,39 @@ dialog b {
     font-size: 19px;
   }
 }
+@media (max-width: 560px) {
+  .opening nav .btn span span {
+    display: none;
+  }
+  .opening #role span::first-letter {
+    text-transform: uppercase;
+  }
+  .opening .bar button svg {
+    display: none;
+  }
+  .opening .result {
+    font-size: 14px;
+  }
+}
 @media (max-width: 380px) {
   .entrance #role {
     font-size: 12px;
     gap: 4px;
     padding: 7px;
   }
-  .entrance #role svg {
-    width: 16px;
+  .opening nav .btn {
+    padding-inline: 5px;
   }
-  .entry-actions .btn {
-    padding: 10px;
-    font-size: 13px;
-  }
-  .entry-actions svg {
+  .opening #role svg {
     display: none;
+  }
+  .opening nav .brand {
+    font-size: 16px;
+  }
+  .opening .bar {
+    flex-wrap: wrap;
+  }
+  .opening .bar #prompt {
+    flex-basis: 100%;
   }
 }

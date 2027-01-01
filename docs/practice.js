@@ -319,27 +319,32 @@ const practice = (() => {
     modal.querySelector("a").onclick = () => modal.close();
   }
 
-  function exercise(id = 0) {
+  function exercise(id = 0, trial = null) {
     const lesson = lessons[id - 1];
     const pool = texts[language];
-    const passage = lesson
-      ? lesson[3]
-      : Array.from({ length: 26 }, (_, i) => pool[(offset + i) % pool.length]).join(" ");
+    const timed = !lesson && !trial;
+    const passage =
+      trial?.passage ??
+      lesson?.[3] ??
+      Array.from({ length: 26 }, (_, i) => pool[(offset + i) % pool.length]).join(" ");
     const target = chars(passage);
     const metric = (symbol, title, name, value) =>
       `<div class="measure row"><span>${icon(symbol)}</span><div><small>${title}</small><b id="${name}">${value}</b></div></div>`;
     const settings = `<div class="settings row"><div class="times row">${[30, 60, 120, 300].map((s) => `<button data-limit="${s}" aria-pressed="${limit === s}">${s <= 60 ? s + "s" : s / 60 + " phút"}</button>`).join("")}</div><label>${icon("globe")}<select id="language" aria-label="Ngôn ngữ"><option value="vi">Tiếng Việt</option><option value="plain">Không dấu</option><option value="en">Tiếng Anh</option></select></label></div>`;
-    render(
+    const heading =
+      trial?.intro ??
       hero(
         lesson ? esc(lesson[0]) : "Luyện gõ tự do",
         lesson
           ? `Bài ${number(id)}/30 · Thời gian gợi ý ${duration(lesson[1])}`
           : 'Mới bắt đầu? <a href="#lessons">Học gõ 10 ngón →</a>',
         lesson ? '<a class="btn light" href="#lessons">Tất cả bài học</a>' : settings,
-      ) +
+      );
+    render(
+      heading +
         `<section class="sheet trainer">
    <div class="stats row">${metric("time", "Thời gian", "remaining", "00:00")}${metric("gauge", "Tốc độ", "speed", "0 WPM")}${metric("target", "Chính xác", "accuracy", "100%")}${metric("miss", "Lỗi", "mistakes", 0)}
-   <div class="tools row"><button id="toggleKeys" aria-label="Bàn phím ảo" title="Ẩn hoặc hiện bàn phím">${icon("keys")}</button><button id="focusMode" aria-label="Chế độ tập trung" title="Chế độ tập trung">${icon("focus")}</button></div></div>
+   <div class="tools row" ${trial ? "hidden" : ""}><button id="toggleKeys" aria-label="Bàn phím ảo" title="Ẩn hoặc hiện bàn phím">${icon("keys")}</button><button id="focusMode" aria-label="Chế độ tập trung" title="Chế độ tập trung">${icon("focus")}</button></div></div>
    <div class="line"><div></div></div>
    ${lesson ? `<p class="tip">${esc(lesson[2])}</p>` : ""}
    <div class="typebox">
@@ -353,9 +358,10 @@ const practice = (() => {
      </div>
    </div>
    <div class="bar row"><span id="prompt" class="row grow"></span><button id="end" class="light" hidden>Kết thúc</button>
-   ${lesson ? "" : `<button id="change">${icon("swap")}Đổi bài</button>`}<button id="again">${icon("reset")}Làm lại</button></div>
+   ${trial ? `<button id="change">${icon("globe")}${trial.switchLabel}</button>` : timed ? `<button id="change">${icon("swap")}Đổi bài</button>` : ""}
+   <button id="again">${icon("reset")}Làm lại</button></div>
    </section>
-   ${guidePanel()}`,
+   ${guidePanel()}${trial?.tour || ""}`,
     );
     const field = $("#practiceInput"),
       sample = $("#practiceSample"),
@@ -374,7 +380,7 @@ const practice = (() => {
     const hands = mountPlacement({ exercise: true, focus, preview: (key = target[0]) => guide(key) });
     const elapsed = () => (start === null ? 0 : (performance.now() - start) / 1000);
     const getScore = () => {
-      const result = score(answer, passage, Math.max(1, lesson ? elapsed() : Math.min(limit, elapsed())));
+      const result = score(answer, passage, Math.max(1, timed ? Math.min(limit, elapsed()) : elapsed()));
       const { typed, total, accuracy, speed } = result;
       return {
         ...result,
@@ -389,8 +395,10 @@ const practice = (() => {
       stop();
       modal.close();
       const r = getScore();
-      if (r.typed) save(r);
       const advice = practiceAdvice(chars(answer), target, r);
+      // A welcome attempt belongs only to this screen, even on a shared computer.
+      if (trial) return trial.finish(r, advice);
+      if (r.typed) save(r);
       const next = id && id < lessons.length ? `#lesson-${id + 1}` : "#lessons";
       render(`<section class="sheet result stack"><img src="mascot.svg" alt=""><h1>${lesson ? (r.stars ? "Hoàn thành bài " + number(id) : "Kết quả bài " + number(id)) : "Kết quả luyện gõ"}</h1>
        ${lesson ? stars(r.stars) : ""}<p>Gõ đúng <b>${r.correct}/${r.typed}</b> ký tự đã nhập trong ${r.elapsed} giây.${lesson ? ` Bài có ${r.total} ký tự.` : ""}</p>
@@ -410,15 +418,15 @@ const practice = (() => {
     function tick() {
       if (done || !field.isConnected) return;
       const t = elapsed();
-      if (!lesson && t >= limit) return finish();
-      const seconds = lesson ? Math.floor(t) : Math.ceil(limit - t);
+      if (timed && t >= limit) return finish();
+      const seconds = timed ? Math.ceil(limit - t) : Math.floor(t);
       $("#remaining").textContent = number(Math.floor(seconds / 60)) + ":" + number(seconds % 60);
       const r = getScore();
       $("#accuracy").textContent = (r.typed ? r.accuracy : 100) + "%";
       $("#speed").innerHTML = r.wpm + " <small>WPM</small>";
       $("#mistakes").textContent = r.typed - r.correct;
       $(".line div").style.width =
-        Math.min(100, 100 * (lesson ? r.typed / target.length : t / limit)) + "%";
+        Math.min(100, 100 * (timed ? t / limit : r.typed / target.length)) + "%";
     }
     function hint() {
       if (!field.isConnected) return;
@@ -427,7 +435,7 @@ const practice = (() => {
         ? "Nhấn vào văn bản để gõ"
         : start === null
           ? "Gõ để bắt đầu"
-          : "Đúng " + getScore().correct + (lesson ? "/" + target.length : "") + " ký tự";
+          : "Đúng " + getScore().correct + (timed ? "" : "/" + target.length) + " ký tự";
     }
     function scroll() {
       if (!cursor) return;
@@ -465,15 +473,15 @@ const practice = (() => {
     }
     function update() {
       if (done || !field.isConnected) return;
-      if (!lesson && elapsed() >= limit) return finish();
+      if (timed && elapsed() >= limit) return finish();
       answer = field.value.normalize("NFC");
       showTyped();
       if (start === null && answer) {
         start = performance.now();
         timer = setInterval(tick, 200);
-        $("#end").hidden = false;
         if (!lesson) $("#change").hidden = true;
       }
+      $("#end").hidden = trial ? !answer : start === null;
       tick();
       paint();
       if (!composing && painted.length === target.length && painted.at(-1) === target.at(-1)) finish();
@@ -481,11 +489,11 @@ const practice = (() => {
         $("#prompt").textContent = "Sửa ký tự cuối hoặc bấm Kết thúc";
     }
     field.oninput = update;
-    field.oncompositionstart = () => (composing = true);
-    field.oncompositionend = () => {
+    field.addEventListener("compositionstart", () => (composing = true));
+    field.addEventListener("compositionend", () => {
       composing = false;
       update();
-    };
+    });
     field.onpaste = field.ondrop = (e) => {
       e.preventDefault();
       toast("Hãy tự gõ từng ký tự để đo tốc độ.");
@@ -534,7 +542,7 @@ const practice = (() => {
       $("#guide").hidden = !showKeys;
       $("#toggleKeys").setAttribute("aria-pressed", showKeys);
     }
-    toggle();
+    if (!trial) toggle();
     $("#toggleKeys").onclick = () => {
       hands.cancel();
       showKeys = !showKeys;
@@ -551,13 +559,20 @@ const practice = (() => {
     };
     const restart = () => {
       stop();
+      if (trial) return trial.restart();
       exercise(id);
     };
     function change() {
       offset = (offset + 1) % pool.length;
       restart();
     }
-    if (!lesson) {
+    if (trial) {
+      $("#trialStart").hidden = true;
+      $("#change").onclick = () => {
+        stop();
+        trial.switchMode();
+      };
+    } else if (timed) {
       $("#change").onclick = change;
       $("#language").value = language;
       $("#language").onchange = (e) => {
@@ -603,5 +618,5 @@ const practice = (() => {
     if (page === "progress") return progress();
     exercise(lessons[id - 1] ? id : 0);
   }
-  return { icons, open, stop, help, restore };
+  return { icons, open, stop, help, restore, preview: (trial) => exercise(0, trial) };
 })();
