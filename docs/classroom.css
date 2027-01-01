@@ -157,3 +157,45 @@
     font-size: 22px;
   }
 }
+
+.admin-entry .badge, .entrance #adminLink {
+  background: #f1f4fa;
+  color: #344669;
+  border-color: #d6deed;
+}
+.connect-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 24px;
+  background: #eef3ff;
+  padding: 18px 22px;
+  border-radius: 16px;
+  border: 1px solid #cbd8ff;
+}
+.connect-card > div:first-child { flex: 1 1 360px; }
+.connect-card strong { color: #2343af; font-size: 18px; }
+.connect-card p, #teacherLinks p {
+  font-size: 14px;
+  margin: 5px 0;
+}
+#teacherCode { font-size: 20px; letter-spacing: 1px; }
+#teacherLinks summary { color: #2144be; cursor: pointer; font-weight: 600; }
+#teacherLinks details { border: 1px solid #d1dcf6; border-radius: 14px; padding: 12px 16px; }
+#teacherLinks .row { margin-top: 12px; }
+#teacherLinks input { min-width: 148px; text-transform: uppercase; }
+#teacherLinks input::placeholder { text-transform: none; }
+#connections button { padding: 7px 10px; font-size: 13px; }
+@media (max-width: 600px) {
+  .entrance nav.row { gap: 6px; width: 95%; }
+  .entrance nav .btn { font-size: 12px; padding: 8px 6px; }
+  .entrance nav #role svg { display: none; }
+  .entrance nav .brand { gap: 4px; font-size: 16px; }
+  .entrance nav .brand img { width: 28px; height: 28px; }
+  .connect-card { padding: 14px; }
+  #teacherCode { font-size: 17px; }
+  #copyTeacherCode { padding: 7px; font-size: 13px; }
+}
+@media (max-width: 354px) {
+  .opening nav .brand { font-size: 0; gap: 0; }
+}

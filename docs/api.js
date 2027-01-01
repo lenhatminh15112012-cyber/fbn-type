@@ -43,7 +43,7 @@ async function request(path, body, admin = false) {
   const r = await res.json().catch(() => null);
   if (!res.ok) {
     if (path.includes("/token"))
-      throw Error("Email hoặc mật khẩu chưa đúng. Hãy kiểm tra tài khoản giáo viên.");
+      throw Error("Email hoặc mật khẩu Mực Bay chưa đúng. Hãy kiểm tra lại khu vực đăng nhập.");
     if (res.status === 401 && admin) {
       access = "";
       throw Error("Phiên đã hết hạn. Hãy đăng nhập lại.");
@@ -56,14 +56,30 @@ async function request(path, body, admin = false) {
   }
   return r;
 }
-async function login(email, password) {
-  access = demo
-    ? "demo"
-    : (await request("/auth/v1/token?grant_type=password", { email, password })).access_token;
+let staffProfile = null;
+async function teacherAlias(email) {
+  // The teacher username is separate from confirmed administrator addresses.
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(email));
+  const hex = Array.from(new Uint8Array(digest, 0, 24), b => b.toString(16).padStart(2, "0")).join("");
+  return "t-" + hex + "@teacher." + new URL(cfg.url).hostname;
+}
+async function login(email, password, portal, form) {
+  const username = !demo && portal === "teacher" ? await teacherAlias(email) : email;
+  const token = demo ? "demo" :
+    (await request("/auth/v1/token?grant_type=password", { email: username, password })).access_token;
+  if (!form.isConnected) return;
+  access = token;
   try {
+    const profile = demo ? { portal: "admin" } : await request("/rest/v1/rpc/mb_staff", { portal }, true);
+    if (access !== token || !form.isConnected) return;
+    if (profile?.portal !== portal && !demo) throw Error("Sai khu vực đăng nhập.");
+    staffProfile = profile;
     return await adminCall("list");
   } catch (e) {
-    access = "";
+    if (token === access) {
+      access = "";
+      staffProfile = null;
+    }
     throw e;
   }
 }

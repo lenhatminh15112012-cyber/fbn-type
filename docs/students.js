@@ -34,6 +34,7 @@ function showStudent(register = false, initial = {}) {
       <div class="row"><img src="mascot.svg" alt=""><div><span class="pill ok">Đã đăng nhập</span>
        <h1>${esc(s.fullname)}</h1><p>Mã FBN · ${esc(s.student)}${s.class_name ? ` · Lớp ${esc(s.class_name)}` : ""}</p></div></div>
       <div id="assigned"></div>
+      <div id="teacherLinks"></div>
       <div class="journey-summary"><div class="row between"><b>${done}/30 bài hoàn thành</b><span>★ ${Object.values(best).reduce((n, v) => n + v, 0)}/90</span></div>
       <progress value="${done}" max="30" aria-label="Số bài hoàn thành"></progress>
       <p>${next ? `Bài ${next} · ${esc(lessons[next - 1][0])}` : "Em đã hoàn thành cả 30 bài!"}</p></div>
@@ -42,10 +43,11 @@ function showStudent(register = false, initial = {}) {
       <div class="split"><a class="btn light" href="#lessons">${icon("map")}Hành trình</a><a class="btn light" href="#progress">${icon("chart")}Tiến bộ</a></div>
       <div class="split"><a class="btn light" href="#exam">${icon("card")}Vào phòng thi</a><a class="btn light" id="myArena" href="#arena">${icon("cup")}Thi đấu</a></div>
       <small id="syncNotice" role="status">${esc(s.notice)}</small>
-      <small>Hãy đăng xuất trước khi nhường máy cho bạn. Tải lại trang hoặc mở Quản trị cũng kết thúc phiên học.</small>
+      <small>Hãy đăng xuất trước khi nhường máy cho bạn. Tải lại trang hoặc mở Góc giáo viên cũng kết thúc phiên học.</small>
       <button id="studentOut" class="light">Đăng xuất</button>
     </section>`);
     studentTasks(s);
+    studentConnections(s);
     $("#studentOut").onclick = () => {
       arena.logout();
       route();
@@ -59,12 +61,12 @@ function showStudent(register = false, initial = {}) {
     <form class="card ticket stack" autocomplete="off">
     <div class="login-choice"><button type="button" id="signIn" aria-pressed="${!register}">Đăng nhập</button><button id="signUp" type="button" aria-pressed="${register}">Đăng ký</button></div>
     <h2>${title}</h2>
-    <p class="muted">${register ? "Nếu thầy cô đã thêm em vào danh sách lớp, hãy chọn Đăng nhập." : "Nhập họ tên có dấu, lớp và mã FBN. Mã học sinh cũ vẫn dùng được."}</p>
+    <p class="muted">${register ? "Nếu nhà trường đã thêm em vào danh sách lớp, hãy chọn Đăng nhập." : "Nhập họ tên có dấu, lớp và mã FBN. Mã học sinh cũ vẫn dùng được."}</p>
     ${field("Họ và tên", "fullname", "user", "Nhập họ và tên", 100, initial)}
     ${field("Lớp", "class_name", "class", "Ví dụ 6A1", 24, initial)}
     ${field("Mã FBN", "student", "card", "Ví dụ FBN2000", 32, initial)}
     ${errBox}<button type="submit" class="primary wide">${register ? "Tạo tài khoản" : "Đăng nhập"} ${icon("arrow")}</button>
-    <small>${register ? "Giáo viên quản lý mã HS, họ tên và lớp của em. " : ""}Giữ riêng mã FBN và đăng xuất khi dùng xong máy chung.</small>
+    <small>${register ? "Nhà trường quản lý mã HS, họ tên và lớp của em. " : ""}Giữ riêng mã FBN và đăng xuất khi dùng xong máy chung.</small>
     <a class="guest" href="#welcome">Về trang giới thiệu</a>
     </form></section>`);
   const change = (mode) => {
@@ -128,7 +130,7 @@ async function loadRoster(button) {
   }
 }
 function showRoster(rows, filter = { q: "", grade: "" }) {
-  if (!adminView || !access) return;
+  if (!adminView || !access || staffProfile?.portal !== "admin") return;
   const grades = [...new Set(rows.map((r) => r.class_name))].sort((a, b) =>
     a.localeCompare(b, "vi", { numeric: true }),
   );

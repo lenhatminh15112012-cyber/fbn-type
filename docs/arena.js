@@ -98,6 +98,13 @@ const arena = (() => {
   function editor(students) {
     stop();
     if (students.length < 2) {
+      if (staffProfile?.portal === "teacher") {
+        frame(`<div class="sheet join stack"><h2>Chưa đủ học sinh</h2><p>Cần ít nhất hai học sinh đã kết nối để chia bảng.</p>
+          ${teacherCodeCard()}<button id="cancelCup" class="light">Quay lại</button></div>`);
+        $("#cancelCup").onclick = () => open(true);
+        $("#copyTeacherCode").onclick = copyTeacherCode;
+        return;
+      }
       frame(`<div class="sheet join stack"><h2>Chưa đủ học sinh</h2><p>Hãy thêm ít nhất hai học sinh đang hoạt động trong danh sách lớp.</p>
      <button id="rosterFromCup" class="primary">Quản lý học sinh</button><button id="cancelCup" class="light">Quay lại</button>${errBox}</div>`);
       $("#rosterFromCup").onclick = (e) => loadRoster(e.currentTarget);

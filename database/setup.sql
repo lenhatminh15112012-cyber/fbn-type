@@ -105,9 +105,9 @@ exception when unique_violation then raise exception 'Mã HS đã có lượt th
 end $$;
 create function mb.mb_admin(op text, data jsonb default '{}') returns jsonb
 language plpgsql security definer set search_path='' as $$
-declare e mb.exams; allowed text[]; out_data jsonb; k text := data->>'code';
+declare e mb.exams; manager boolean; out_data jsonb; k text := data->>'code';
 begin
- select classes into allowed from mb.teachers t where t.id=auth.uid() for share;
+ select is_owner or delegated_admin into manager from mb.teachers where id=auth.uid() and enabled for share;
  if not found then
   raise exception 'Tài khoản chưa được cấp quyền quản trị.';
  end if;
@@ -115,11 +115,8 @@ begin
   select coalesce(jsonb_agg(to_jsonb(x) order by x.created desc),'[]'::jsonb) into out_data
   from (select a.*,(select count(*) from mb.entries b where b.code=a.code) as total,
    (select count(b.result) from mb.entries b where b.code=a.code) as done from mb.exams a
-   where allowed is null or (a.created_by=auth.uid() and a.class_name=any(allowed))) x;
+   where manager or a.created_by=auth.uid()) x;
   return out_data;
- end if;
- if op='save' and allowed is not null and (upper(btrim(data->>'class_name'))=any(allowed)) is not true then
-  raise exception 'Chỉ được mở cuộc thi cho lớp phụ trách.';
  end if;
  if op='save' and k is null then
   insert into mb.exams(created_by,title,class_name,seconds,passage)
@@ -127,7 +124,7 @@ begin
    returning * into e;
   return to_jsonb(e);
  end if;
- select * into e from mb.exams a where a.code=k and (allowed is null or (a.created_by=auth.uid() and a.class_name=any(allowed))) for update;
+ select * into e from mb.exams a where a.code=k and (manager or a.created_by=auth.uid()) for update;
  if not found then raise exception 'Không tìm thấy phần thi.'; end if;
  if op in ('save','toggle','archive') and data->>'revision' is distinct from e.revision::text then
   raise exception 'Phòng thi đã thay đổi. Hãy làm mới danh sách và kiểm tra lại trước khi lưu.';
@@ -143,11 +140,14 @@ begin
  when 'toggle' then
   update mb.exams set revision=revision+1,archived=false, active=(data->>'active')::boolean where code=k returning * into e;
  when 'results' then
-  select coalesce(jsonb_agg((to_jsonb(b)-'ticket') order by b.started desc),'[]'::jsonb)
+  select coalesce(jsonb_agg(case when manager then to_jsonb(b)-'ticket' else
+    (to_jsonb(b)-'ticket'-'student'-'history') || jsonb_build_object('student',b.result_ref,'history',
+     (select coalesce(jsonb_agg((h-'student')||jsonb_build_object('student',b.result_ref)),'[]')
+       from jsonb_array_elements(b.history) h)) end order by b.started desc),'[]'::jsonb)
    into out_data from mb.entries b where b.code=k;
   return out_data;
  when 'reset' then
-  update mb.entries set retry=true where code=k and student=data->>'student' and started=(data->>'started')::timestamptz;
+  update mb.entries set retry=true where code=k and (case when manager then student else result_ref end)=data->>'student' and started=(data->>'started')::timestamptz;
   if not found then raise exception 'Hãy làm mới để kiểm tra lượt thi hiện tại.'; end if;
  when 'archive' then
   if e.active then raise exception 'Hãy đóng phòng trước khi lưu trữ.'; end if;
@@ -164,7 +164,7 @@ revoke all on function public.mb_admin(text,jsonb) from public,anon,authenticate
 grant execute on function public.mb_admin(text,jsonb) to authenticated;
 notify pgrst,'reload schema';
 
--- Danh sách học sinh do giáo viên quản lý. Không lấy dữ liệu tự khai từ các bài thi.
+-- Danh sách học sinh do quản trị viên quản lý. Không lấy dữ liệu tự khai từ các bài thi.
 create table mb.students (
  student text primary key check(student ~ '^[A-Z0-9_.-]{1,32}$'),
  fullname text not null check(length(fullname) between 1 and 100),
@@ -216,11 +216,17 @@ end $$;
 
 create function mb.roster(op text,data jsonb) returns jsonb
 language plpgsql security definer set search_path='' as $$
-declare allowed text[]; row_data jsonb; sid text; pupil text; grade text; roster jsonb;
+declare manager boolean; row_data jsonb; sid text; pupil text; grade text; roster jsonb;
 begin
- select classes into allowed from mb.teachers where id=auth.uid() for share;
+ select is_owner or delegated_admin into manager from mb.teachers where id=auth.uid() and enabled for share;
  if not found then
   raise exception 'Tài khoản chưa được cấp quyền quản trị.';
+ end if;
+ if not manager then
+  if op is distinct from 'list' then raise exception 'Chỉ quản trị viên được sửa danh sách học sinh.'; end if;
+  return (select coalesce(jsonb_agg(jsonb_build_object('student',c.student_ref,'fullname',s.fullname,
+    'class_name',s.class_name,'active',s.active) order by s.class_name,s.fullname),'[]')
+   from mb.connections c join mb.students s using(student) where c.teacher=auth.uid() and c.grade=s.class_name);
  end if;
  if op in ('add','edit') then
   if jsonb_typeof(data->'rows') is distinct from 'array' or
@@ -234,23 +240,22 @@ begin
    if (sid ~ '^[A-Z0-9_.-]{1,32}$' and length(pupil) between 1 and 100 and length(grade) between 1 and 24) is not true then
     raise exception 'Kiểm tra mã học sinh, họ tên và lớp.';
    end if;
-   if allowed is not null and not grade=any(allowed) then raise exception 'Lớp ngoài phạm vi phụ trách.'; end if;
    if op='add' then
     insert into mb.students(student,fullname,class_name) values(sid,pupil,grade);
    else
-    update mb.students set fullname=pupil,class_name=grade where student=sid and (allowed is null or class_name=any(allowed));
+    update mb.students set fullname=pupil,class_name=grade where student=sid;
     if not found then raise exception 'Không tìm thấy học sinh.'; end if;
    end if;
   end loop;
  elsif op='status' then
   update mb.students set active=(data->>'active')::boolean
-   where student=data->>'student' and (allowed is null or class_name=any(allowed)) and jsonb_typeof(data->'active')='boolean';
+   where student=data->>'student' and jsonb_typeof(data->'active')='boolean';
   if not found then raise exception 'Không thể đổi trạng thái.'; end if;
  elsif op is distinct from 'list' then
   raise exception 'Yêu cầu không hợp lệ.';
  end if;
  select coalesce(jsonb_agg(to_jsonb(r) order by class_name,student),'[]'::jsonb) into roster
- from (select student,fullname,class_name,active,last_login,logins from mb.students where allowed is null or class_name=any(allowed)) r;
+ from (select student,fullname,class_name,active,last_login,logins from mb.students) r;
  return roster;
 exception when unique_violation then
  raise exception 'Mã % bị trùng. Chưa thêm dòng nào.',sid;
@@ -373,12 +378,12 @@ end $$;
 create function mb.arena(op text,data jsonb,teacher boolean) returns jsonb
 language plpgsql security definer set search_path='' as $$
 declare
- allowed text[]; sid text; me int; rival int; phase int; c mb.cups; t mb.turns; cid uuid; ticket uuid;
+ manager boolean; sid text; me int; rival int; phase int; c mb.cups; t mb.turns; cid uuid; ticket uuid;
  n int; groups_n int; samples text[]; passage text; answer text; correct int;
  elapsed int; remaining numeric; revision int; result jsonb; stats jsonb; schedule jsonb; players jsonb;
 begin
  if teacher is true then
-  select classes into allowed from mb.teachers where id=auth.uid() for share;
+  select is_owner or delegated_admin into manager from mb.teachers where id=auth.uid() and enabled for share;
   if not found then raise exception 'Cần quyền giáo viên.'; end if;
  else
   teacher:=false;
@@ -392,8 +397,7 @@ begin
   select coalesce(jsonb_agg(to_jsonb(z) order by z.created desc),'[]'::jsonb) into result from (
    select x.id,x.title,x.created,x.pools,x.stage,x.seconds,x.finished,
     (select count(*) from mb.competitors where cup=x.id) as total
-   from mb.cups x where (teacher and (allowed is null or (x.created_by=auth.uid() and not exists(
-    select from mb.competitors a join mb.students p using(student) where a.cup=x.id and not p.class_name=any(allowed)))))
+   from mb.cups x where (teacher and (manager or x.created_by=auth.uid()))
     or (not teacher and exists(select from mb.competitors where cup=x.id and student=sid))
   ) z;
   return result;
@@ -414,7 +418,7 @@ begin
   insert into mb.competitors(cup,seed,student,pool)
    select c.id,k,student,1+(k-1)%groups_n from (
     select row_number() over(order by random())::int k,student from mb.students
-    where active and (allowed is null or class_name=any(allowed)) and student in (select jsonb_array_elements_text(data->'students'))
+    where active and (case when manager then student else mb.member_ref(auth.uid(),student,class_name) end) in (select jsonb_array_elements_text(data->'students'))
    ) q;
   if (select count(*) from mb.competitors where cup=c.id)<>n then raise exception 'Danh sách đã đổi. Hãy chọn lại.'; end if;
   insert into mb.turns(cup,stage,player,opponent)
@@ -427,9 +431,7 @@ begin
  if not teacher and me is null then raise exception 'Em không có tên trong giải này.'; end if;
  select * into c from mb.cups where id=cid;
  if not found then raise exception 'Không tìm thấy giải.'; end if;
- if teacher and allowed is not null and (c.created_by is distinct from auth.uid() or exists(
-  select from mb.competitors a join mb.students p using(student) where a.cup=cid and not p.class_name=any(allowed)
- )) then raise exception 'Không có quyền quản lý giải này.'; end if;
+ if teacher and not manager and c.created_by is distinct from auth.uid() then raise exception 'Không có quyền quản lý giải này.'; end if;
  if op in ('start','submit','close') then
   select * into c from mb.cups where id=cid for update;
   phase:=(data->>'stage')::int;
@@ -480,8 +482,9 @@ begin
   return jsonb_build_object('unchanged',true);
  end if;
  select jsonb_agg(jsonb_build_object('seed',a.seed,'pool',a.pool,'name',
-  case when teacher or a.seed=me then s.fullname else regexp_replace(s.fullname,'^.* ','')||' #'||a.seed end,
-  'student',case when teacher then s.student end,'class_name',case when teacher then s.class_name end)
+  case when (teacher and (manager or mb.member_ref(auth.uid(),s.student,s.class_name) is not null)) or a.seed=me then s.fullname else regexp_replace(s.fullname,'^.* ','')||' #'||a.seed end,
+  'student',case when teacher and manager then s.student when teacher then coalesce(mb.member_ref(auth.uid(),s.student,s.class_name),'Đã rời lớp') end,
+  'class_name',case when teacher and (manager or mb.member_ref(auth.uid(),s.student,s.class_name) is not null) then s.class_name end)
   order by a.seed) into players from mb.competitors a join mb.students s using(student) where a.cup=cid;
  select jsonb_agg(to_jsonb(r) order by r.stage,r.pool,r.pos) into stats from mb.cup_table(cid) r;
  select jsonb_agg(to_jsonb(r) order by r.stage,r.player,r.opponent) into schedule from mb.cup_scores(cid) r;
@@ -518,21 +521,14 @@ begin
  return new;
 end $$;
 
--- Teachers invited by the school are limited to named classes. Existing managers keep shared access.
-alter table mb.teachers add column classes text[] check(classes is null or cardinality(classes)>0);
 alter table mb.exams add column created_by uuid;
 alter table mb.cups add column created_by uuid;
-create table mb.teacher_requests (
- email text primary key, requested text not null, created timestamptz not null default now(),
- approved text[], invited_by uuid references mb.teachers(id) on delete cascade,
- code_hash bytea, expires timestamptz
-);
 create table mb.assignments (
  id uuid primary key default gen_random_uuid(), teacher uuid not null, class_name text not null,
  lesson int not null check(lesson between 1 and 30), created timestamptz not null default clock_timestamp(),
  closed timestamptz
 );
-create unique index unique_open_lesson on mb.assignments(class_name,lesson) where closed is null;
+create unique index unique_teacher_lesson on mb.assignments(teacher,class_name,lesson) where closed is null;
 create table mb.work (
  assignment uuid references mb.assignments on delete cascade,
  student text references mb.students on delete cascade,
@@ -540,72 +536,100 @@ create table mb.work (
  stars int not null default 0, wpm int, accuracy numeric, attempts int not null default 0,
  primary key (assignment,student)
 );
-alter table mb.teacher_requests enable row level security;
 alter table mb.assignments enable row level security;
 alter table mb.work enable row level security;
-revoke all on mb.teacher_requests,mb.assignments,mb.work from public,anon,authenticated;
+revoke all on mb.assignments,mb.work from public,anon,authenticated;
 
--- A request contains no password. Anonymous callers cannot read pending invitations or student data.
-create function mb.teacher_request(data jsonb) returns jsonb
-language plpgsql security definer set search_path='' as $$
-declare addr text:=lower(btrim(data->>'email')); requested text:=upper(btrim(data->>'classes'));
-begin
- if (addr ~ '^[a-z0-9][a-z0-9.+_-]{0,62}[a-z0-9]@gmail[.]com$' and length(requested) between 1 and 160) is not true then
-  raise exception 'Nhập địa chỉ Gmail và các lớp phụ trách.';
- end if;
- if (select count(*) from mb.teacher_requests where created>now()-interval '1 hour')>=100 then
-  raise exception 'Có quá nhiều yêu cầu. Hãy thử lại sau.';
- end if;
- insert into mb.teacher_requests(email,requested) values(addr,requested) on conflict(email) do nothing;
- return '{}'::jsonb;
-end $$;
-create function public.mb_teacher_request(data jsonb) returns jsonb
-language sql security invoker set search_path='' as $$select mb.teacher_request(data)$$;
-revoke all on function mb.teacher_request(jsonb),public.mb_teacher_request(jsonb) from public,anon,authenticated;
-grant execute on function mb.teacher_request(jsonb),public.mb_teacher_request(jsonb) to anon;
+-- Admins and teaching accounts use different portals and server-side privileges.
+alter table mb.teachers
+ add column delegated_admin boolean not null default false,
+ add column enabled boolean not null default true,
+ add column join_code text not null unique default upper(left(replace(gen_random_uuid()::text,'-',''),10));
+alter table mb.entries add column result_ref text not null default ('HS-'||upper(left(gen_random_uuid()::text,8)));
+create table mb.connections (
+ teacher uuid not null references mb.teachers on delete cascade,
+ student text not null references mb.students on delete cascade,
+ grade text not null,
+ student_ref text not null default ('HS-'||upper(left(gen_random_uuid()::text,8))),
+ joined timestamptz not null default clock_timestamp(),
+ primary key (teacher,student), unique(teacher,student_ref)
+);
+create index connections_by_student on mb.connections(student);
+alter table mb.connections enable row level security;
+revoke all on mb.connections from public, anon, authenticated;
 
--- Only the activation function may bind the new, confirmed Auth user to an approved invitation.
-create function mb.activate_teacher(addr text, invitation text, new_user uuid) returns boolean
+-- Gmail is a username, not an assertion that the teacher owns a mailbox.
+-- Only the signup Edge Function sets the private Auth alias and app_metadata.
+create function mb.staff(portal text) returns jsonb
 language plpgsql security definer set search_path='' as $$
-declare pending mb.teacher_requests;
+declare caller uuid:=auth.uid(); t mb.teachers;
 begin
- select r.* into pending from mb.teacher_requests r join mb.teachers t on t.id=r.invited_by
- where t.is_owner and r.email=addr and r.expires>clock_timestamp() and r.approved is not null
-   and r.code_hash=sha256(convert_to(invitation,'UTF8')) for update of r;
- if not found then return false; end if;
- if new_user is null then return true; end if;
- if not exists(select from auth.users u where u.id=new_user and lower(u.email)=addr and u.email_confirmed_at is not null
-  and u.deleted_at is null and not u.is_anonymous and not u.is_sso_user and (u.banned_until is null or u.banned_until<=now())) then
-  return false;
+ if portal='teacher' then
+  insert into mb.teachers(id)
+   select u.id from auth.users u where u.id=caller and u.deleted_at is null
+    and u.email ~ '^t-[0-9a-f]{48}@teacher[.][a-z0-9-]+[.]supabase[.]co$'
+    and u.raw_app_meta_data->>'mb_gmail' ~ '^[a-z0-9][a-z0-9.]{0,62}[a-z0-9]@gmail[.]com$'
+    and u.email_confirmed_at is not null and not u.is_anonymous and not u.is_sso_user
+    and (u.banned_until is null or u.banned_until<=now())
+   on conflict (id) do nothing;
  end if;
- insert into mb.teachers(id,classes) values(new_user,pending.approved);
- delete from mb.teacher_requests where email=addr;
- return true;
+ select * into t from mb.teachers where id=caller and enabled for share;
+ if not found or portal is distinct from (case when t.is_owner or t.delegated_admin then 'admin' else 'teacher' end) then
+  raise exception 'Tài khoản không có quyền vào khu vực này.';
+ end if;
+ return jsonb_build_object('portal',portal,'owner',t.is_owner,'join_code',case when portal='teacher' then t.join_code end);
 end $$;
-create function public.mb_activate_teacher(addr text, invitation text, new_user uuid) returns boolean
-language sql security invoker set search_path='' as $$select mb.activate_teacher(addr,invitation,new_user)$$;
-revoke all on function mb.activate_teacher(text,text,uuid),public.mb_activate_teacher(text,text,uuid) from public,anon,authenticated;
+create function public.mb_staff(portal text) returns jsonb
+language sql security invoker set search_path='' as $$select mb.staff(portal)$$;
+revoke all on function mb.staff(text),public.mb_staff(text) from public,anon,authenticated;
+grant execute on function mb.staff(text),public.mb_staff(text) to authenticated;
+
+create function mb.signup_available(addr text) returns boolean
+language sql stable security definer set search_path='' as $$
+ select not exists(select from auth.users where lower(email)=addr or raw_app_meta_data->>'mb_gmail'=addr)
+  and (select count(*) from auth.users where created_at>now()-interval '1 hour' and raw_app_meta_data ? 'mb_gmail')<100
+$$;
+create function public.mb_signup_available(addr text) returns boolean
+language sql stable security invoker set search_path='' as $$select mb.signup_available(addr)$$;
+revoke all on function mb.signup_available(text),public.mb_signup_available(text) from public,anon,authenticated;
 grant usage on schema mb to service_role;
-grant execute on function mb.activate_teacher(text,text,uuid),public.mb_activate_teacher(text,text,uuid) to service_role;
+grant execute on function mb.signup_available(text),public.mb_signup_available(text) to service_role;
+
+-- Resolve student IDs only inside trusted functions. A teacher sees a separate
+-- class reference, never the FBN used for student sign-in.
+create function mb.member_ref(tid uuid,sid text,grade_name text) returns text
+language sql stable security invoker set search_path='' as $$
+ select c.student_ref from mb.connections c where c.teacher=tid and c.student=sid and c.grade=grade_name
+$$;
+revoke all on function mb.member_ref(uuid,text,text) from public,anon,authenticated;
+
+-- An assignment can be delivered to the school roster by an admin, or to
+-- explicitly connected students by their own teacher.
+create function mb.receives(instructor uuid,pupil text,grade_name text) returns boolean
+language sql stable security invoker set search_path='' as $$
+ select exists(select 1 from mb.teachers t where t.id=instructor and t.enabled and
+  (t.is_owner or t.delegated_admin or mb.member_ref(t.id,pupil,grade_name) is not null))
+$$;
+revoke all on function mb.receives(uuid,text,text) from public,anon,authenticated;
 
 create function mb.my_lessons(s mb.students) returns jsonb
 language sql stable security invoker set search_path='' as $$
- select coalesce(jsonb_agg(jsonb_build_object('lesson',a.lesson,'created',a.created,'stars',coalesce(w.stars,0),
+ select coalesce(jsonb_agg(jsonb_build_object('lesson',a.lesson,'source',case when t.is_owner or t.delegated_admin then 'Nhà trường' else t.join_code end,'created',a.created,'stars',coalesce(w.stars,0),
   'attempts',coalesce(w.attempts,0),'started',w.started) order by a.created desc),'[]'::jsonb)
- from mb.assignments a left join mb.work w on w.assignment=a.id and w.student=s.student
- where a.closed is null and a.class_name=s.class_name
+ from mb.assignments a join mb.teachers t on a.teacher=t.id left join mb.work w on w.assignment=a.id and w.student=s.student
+ where a.closed is null and a.class_name=s.class_name and mb.receives(a.teacher,s.student,s.class_name)
 $$;
 revoke all on function mb.my_lessons(mb.students) from public,anon,authenticated;
 
 create function mb.classroom(op text,data jsonb) returns jsonb
 language plpgsql security definer set search_path='' as $$
-declare caller uuid:=auth.uid(); allowed text[]; grade text:=upper(btrim(data->>'grade'));
+declare caller uuid:=auth.uid(); manager boolean; grade text:=upper(btrim(data->>'grade'));
  grades jsonb; pupils jsonb; tasks jsonb; lesson_id int;
 begin
- select classes into allowed from mb.teachers where id=caller for share;
+ select is_owner or delegated_admin into manager from mb.teachers where id=auth.uid() and enabled for share;
  if not found then raise exception 'Cần quyền giáo viên.'; end if;
  select coalesce(jsonb_agg(distinct class_name order by class_name),'[]') into grades
- from mb.students where allowed is null or class_name=any(allowed);
+ from mb.students where manager or mb.member_ref(caller,student,class_name) is not null;
  if op='list' and coalesce(grade,'')='' then grade:=grades->>0; end if;
  if grade is null and op='list' then
   return jsonb_build_object('grades',grades,'students','[]'::jsonb,'tasks','[]'::jsonb);
@@ -618,19 +642,22 @@ begin
   if not found then raise exception 'Lớp đang có bài này. Hãy làm mới danh sách.'; end if;
  elsif op='close' then
   update mb.assignments set closed=clock_timestamp() where id=(data->>'id')::uuid
-   and class_name=grade and closed is null and (allowed is null or teacher=caller);
+   and class_name=grade and closed is null and (manager or teacher=caller);
   if not found then raise exception 'Không thể kết thúc học phần này.'; end if;
  elsif op is distinct from 'list' then raise exception 'Yêu cầu không hợp lệ.';
  end if;
- select coalesce(jsonb_agg(jsonb_build_object('student',s.student,'fullname',s.fullname,'active',s.active,
+ select coalesce(jsonb_agg(jsonb_build_object('student',case when manager then s.student else mb.member_ref(caller,s.student,s.class_name) end,'fullname',s.fullname,'active',s.active,
   'best',coalesce(p.best,'{}'),'latest',p.recent->0) order by s.fullname,s.student),'[]') into pupils
- from mb.students s left join mb.study_progress p using(student) where s.class_name=grade;
+ from mb.students s left join mb.study_progress p using(student) where s.class_name=grade and (manager or mb.member_ref(caller,s.student,s.class_name) is not null);
  select coalesce(jsonb_agg(jsonb_build_object('id',a.id,'lesson',a.lesson,'created',a.created,'closed',a.closed,
-  'manage',allowed is null or a.teacher=caller,'work',coalesce((select jsonb_object_agg(w.student,
+  'manage',manager or a.teacher=caller,'mine',a.teacher=caller,'source',case when t.is_owner or t.delegated_admin then 'Nhà trường' else t.join_code end,
+  'members',(select coalesce(jsonb_agg(case when manager then p.student else mb.member_ref(caller,p.student,grade) end),'[]') from mb.students p
+    where p.class_name=grade and mb.receives(a.teacher,p.student,grade)),
+  'work',coalesce((select jsonb_object_agg(case when manager then w.student else mb.member_ref(caller,w.student,grade) end,
   jsonb_build_object('started',w.started,'submitted',w.submitted,'attempts',w.attempts,
     'stars',w.stars,'wpm',w.wpm,'accuracy',w.accuracy)) from mb.work w join mb.students s using(student)
-  where w.assignment=a.id and s.class_name=grade),'{}')) order by a.closed is not null,a.created desc),'[]')
- into tasks from mb.assignments a where a.class_name=grade;
+  where w.assignment=a.id and s.class_name=grade and (manager or mb.member_ref(caller,w.student,grade) is not null)),'{}')) order by a.closed is not null,a.created desc),'[]')
+ into tasks from mb.assignments a join mb.teachers t on t.id=a.teacher where a.class_name=grade and (manager or a.teacher=caller);
  return jsonb_build_object('grade',grade,'grades',grades,'students',pupils,'tasks',tasks);
 end $$;
 create function public.mb_classroom(op text,data jsonb) returns jsonb
@@ -640,7 +667,7 @@ grant execute on function mb.classroom(text,jsonb),public.mb_classroom(text,json
 
 create function mb.study(op text,data jsonb) returns jsonb
 language plpgsql security definer set search_path='' as $$
-declare sid text; pupil text; grade text; s mb.students; rec mb.study_progress; arena_ticket uuid;
+declare sid text; pupil text; grade text; s mb.students; rec mb.study_progress; arena_ticket uuid; instructor uuid;
  b jsonb; r jsonb; merged jsonb; token uuid;
 begin
  if data is null or octet_length(data::text)>25000 then raise exception 'Dữ liệu không hợp lệ.'; end if;
@@ -670,10 +697,24 @@ begin
  if not found then raise exception 'Phiên học đã hết. Hãy đăng nhập lại bằng họ tên, lớp và mã FBN.'; end if;
  select * into rec from mb.study_progress where student=s.student and ticket=token for update;
  if not found then raise exception 'Hãy đăng nhập lại bằng họ tên, lớp và mã FBN.'; end if;
+ if op in ('connections','join_teacher','leave_teacher') then
+  if op='join_teacher' then
+   select id into instructor from mb.teachers where enabled and not is_owner and not delegated_admin
+    and join_code=upper(btrim(data->>'code')) for share;
+   if not found then raise exception 'Mã giáo viên không đúng hoặc đã ngừng hoạt động.'; end if;
+   insert into mb.connections(teacher,student,grade) values(instructor,s.student,s.class_name)
+    on conflict(teacher,student) do update set grade=excluded.grade;
+  elsif op='leave_teacher' then
+   delete from mb.connections c using mb.teachers t
+    where c.teacher=t.id and c.student=s.student and t.join_code=upper(btrim(data->>'code'));
+  end if;
+  return (select coalesce(jsonb_agg(t.join_code order by c.joined),'[]') from mb.connections c
+    join mb.teachers t on t.id=c.teacher where c.student=s.student and c.grade=s.class_name);
+ end if;
  if op='tasks' then return mb.my_lessons(s); end if;
  if op='begin_lesson' then
   insert into mb.work(assignment,student)
-  select id,s.student from mb.assignments where class_name=s.class_name and lesson=(data->>'lesson')::int
+  select id,s.student from mb.assignments where class_name=s.class_name and mb.receives(teacher,s.student,s.class_name) and lesson=(data->>'lesson')::int
    and closed is null on conflict do nothing;
   return '{}'::jsonb;
  end if;
@@ -717,7 +758,7 @@ begin
  from mb.assignments a join jsonb_to_recordset(r) as d(id int,submitted timestamptz,stars int,wpm int,accuracy numeric)
   on d.id=a.lesson and d.submitted>=a.created
  left join mb.work old on old.assignment=a.id and old.student=s.student
- where a.closed is null and a.class_name=s.class_name and (old.submitted is null or d.submitted>old.submitted)
+ where a.closed is null and a.class_name=s.class_name and mb.receives(a.teacher,s.student,s.class_name) and (old.submitted is null or d.submitted>old.submitted)
   and not exists(select from jsonb_array_elements(rec.recent) t where (t->>'submitted')::timestamptz=d.submitted)
  group by a.id
  on conflict (assignment,student) do update set submitted=excluded.submitted,stars=greatest(w.stars,excluded.stars),
@@ -732,54 +773,37 @@ grant execute on function mb.study(text,jsonb),public.mb_study(text,jsonb) to an
 -- Membership is scoped to the current project. Only the primary account may delegate access.
 create function mb.teacher_team(op text,data jsonb) returns jsonb
 language plpgsql security definer set search_path='' as $$
-declare caller uuid:=auth.uid(); manager boolean; target_id uuid; pending jsonb; grades text[]; invite text; addr text; members jsonb;
+declare caller uuid:=auth.uid(); manager boolean; target_id uuid; addr text; members jsonb;
 begin
- select is_owner into manager from mb.teachers where id=caller for share;
+ select is_owner into manager from mb.teachers where id=caller and enabled and (is_owner or delegated_admin) for share;
  if not found then raise exception 'Tài khoản chưa được cấp quyền quản trị.'; end if;
  if op is distinct from 'list' then
   if not manager then raise exception 'Chỉ quản trị chính mới được thay đổi quyền.'; end if;
   addr:=lower(btrim(data->>'email'));
-  if (length(addr) between 3 and 254) is not true then raise exception 'Hãy kiểm tra địa chỉ email.'; end if;
-  if op in ('invite','grant') and (op='invite' or coalesce(btrim(data->>'classes'),'')<>'') then
-   select array_agg(distinct upper(btrim(c))) into grades from string_to_table(data->>'classes',',') c where btrim(c)<>'';
-   if coalesce(cardinality(grades),0) not between 1 and 30 or exists(
-    select from unnest(grades) g where length(g)>24 or g ~ '[[:cntrl:]]'
-   ) then raise exception 'Nhập các lớp được phép, cách nhau bằng dấu phẩy.'; end if;
-  end if;
-  if op='invite' then
-   if exists(select from auth.users where lower(email)=addr) then
-    raise exception 'Email đã có tài khoản. Hãy cấp quyền trực tiếp cho email đã xác nhận.'; end if;
-   invite:=replace(gen_random_uuid()::text,'-','');
-   update mb.teacher_requests set approved=grades,invited_by=caller,expires=now()+interval '48 hours',
-     code_hash=sha256(convert_to(invite,'UTF8')) where email=addr;
-   if not found then raise exception 'Hãy làm mới danh sách đăng ký.'; end if;
-  elsif op='reject' then
-   delete from mb.teacher_requests where email=addr;
-  elsif op='grant' then
+  if op='grant' then
    select u.id into target_id from auth.users u
     where lower(u.email)=addr and u.email_confirmed_at is not null and u.deleted_at is null
       and (u.banned_until is null or u.banned_until<=now()) and not u.is_anonymous and not u.is_sso_user
+      and u.raw_app_meta_data->>'mb_gmail' is null and lower(u.email) not like '%@teacher.%.supabase.co'
     for share;
-   if not found then raise exception 'Chưa có tài khoản đang hoạt động với email đã xác nhận. Hãy kiểm tra người dùng trong Supabase.'; end if;
-   insert into mb.teachers(id,is_owner,classes) values(target_id,false,grades) on conflict(id) do nothing;
-   if not found then raise exception 'Tài khoản này đã có quyền quản trị.'; end if;
-   delete from mb.teacher_requests where email=addr;
+   if not found then raise exception 'Chưa có tài khoản quản trị với email đã xác nhận.'; end if;
+   insert into mb.teachers(id,delegated_admin) values(target_id,true) on conflict(id) do nothing;
+   if not found then raise exception 'Tài khoản này đã có quyền.'; end if;
   elsif op='revoke' then
-   delete from mb.teachers t using auth.users u
-    where u.id=t.id and t.id=(data->>'id')::uuid and lower(u.email)=addr and t.id<>caller and not t.is_owner;
-   if not found then raise exception 'Không thể thu hồi quyền này. Hãy làm mới danh sách.'; end if;
-  else raise exception 'Yêu cầu không hợp lệ.';
-  end if;
+   delete from mb.teachers t using auth.users u where u.id=t.id and t.id=(data->>'id')::uuid
+    and lower(u.email)=addr and t.id<>caller and not t.is_owner and t.delegated_admin;
+   if not found then raise exception 'Không thể thu hồi quyền này.'; end if;
+  elsif op='status' and jsonb_typeof(data->'enabled')='boolean' then
+   update mb.teachers set enabled=(data->>'enabled')::boolean where id=(data->>'id')::uuid
+    and not is_owner and not delegated_admin;
+   if not found then raise exception 'Không thể đổi trạng thái.'; end if;
+  else raise exception 'Yêu cầu không hợp lệ.'; end if;
  end if;
- select coalesce(jsonb_agg(jsonb_build_object('email',u.email,'id',t.id,'owner',t.is_owner,'me',t.id=caller,'classes',t.classes)
-       order by t.is_owner desc,u.email),'[]'::jsonb) into members
+ select coalesce(jsonb_agg(jsonb_build_object('email',coalesce(u.raw_app_meta_data->>'mb_gmail',u.email),
+  'id',t.id,'owner',t.is_owner,'me',t.id=caller,'admin',t.is_owner or t.delegated_admin,'enabled',t.enabled)
+  order by t.is_owner desc,t.delegated_admin desc,u.email),'[]') into members
  from mb.teachers t join auth.users u on u.id=t.id where manager or t.id=caller;
- if manager then
-  select coalesce(jsonb_agg(jsonb_build_object('email',r.email,'requested',r.requested,'expires',r.expires,
-   'classes',r.approved) order by r.created),'[]') into pending from mb.teacher_requests r;
- end if;
- return jsonb_build_object('owner',manager,'members',members,'total',(select count(*) from mb.teachers),
-   'pending',pending,'invitation',invite);
+ return jsonb_build_object('owner',manager,'members',members,'total',jsonb_array_length(members));
 end $$;
 create function public.mb_teacher_team(op text,data jsonb) returns jsonb
 language sql security invoker set search_path='' as $$select mb.teacher_team(op,data)$$;

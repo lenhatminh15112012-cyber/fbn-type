@@ -8,7 +8,7 @@ const { PGlite } = require("@electric-sql/pglite");
   const db = new PGlite(),
     uid = "00000000-0000-4000-a000-111111111111";
   await db.exec(`create role service_role;create role anon; create role authenticated; create schema auth;
-create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz,deleted_at timestamptz,banned_until timestamptz,is_anonymous boolean default false,is_sso_user boolean default false);
+create table auth.users(id uuid primary key,email text,raw_app_meta_data jsonb,created_at timestamptz default now(),email_confirmed_at timestamptz,deleted_at timestamptz,banned_until timestamptz,is_anonymous boolean default false,is_sso_user boolean default false);
 insert into auth.users(id,email,email_confirmed_at) values ('${uid}','test@example.org',now()),('00000000-0000-4000-a000-222222222222','second@example.org',now()),('00000000-0000-4000-a000-333333333333','unconfirmed@example.org',null);
 create function auth.uid() returns uuid language sql as $$select coalesce(nullif(current_setting('test.caller',true),''),'${uid}')::uuid$$;`);
   await db.exec(fs.readFileSync(path.join(__dirname, "../database/setup.sql"), "utf8"));
@@ -19,8 +19,10 @@ create function auth.uid() returns uuid language sql as $$select coalesce(nullif
   });
   const errors = [];
   const origin = "https://school.test/muc-bay/";
+  const teacherId = "00000000-0000-4000-a000-444444444444";
+  let teacherLogin;
   const args = {
-    mb_teacher_request: ["data"],
+    mb_staff: ["portal"],
     mb_classroom: ["op", "data"],
     mb_teacher_team: ["op", "data"],
     mb_study: ["op", "data"],
@@ -51,20 +53,34 @@ create function auth.uid() returns uuid language sql as $$select coalesce(nullif
         return route.fulfill({ path: path.join(__dirname, "../docs", file) });
       }
       if (u.hostname !== "stub.supabase.co") return route.abort();
-      if (u.pathname === "/auth/v1/token")
-        return route.fulfill({
-          json: { access_token: req.postDataJSON().email === "second@example.org" ? "second" : "test" },
-        });
+      if (u.pathname === "/functions/v1/teacher-activate") {
+        const { email } = req.postDataJSON();
+        assert.deepEqual(Object.keys(req.postDataJSON()).sort(),["email","password"]);
+        teacherLogin = "t-" + require("node:crypto").createHash("sha256").update(email).digest("hex").slice(0,48)
+          + "@teacher.stub.supabase.co";
+        await db.query("insert into auth.users(id,email,email_confirmed_at,raw_app_meta_data) values ($1,$2,now(),$3)",
+          [teacherId,teacherLogin,JSON.stringify({mb_gmail:email})]);
+        return route.fulfill({json:{ok:true}});
+      }
+      if (u.pathname === "/auth/v1/token") {
+        const { email } = req.postDataJSON();
+        const token = email === teacherLogin ? "teacher" : email === "second@example.org" ? "second" :
+          email === "test@example.org" ? "test" : "";
+        return token ? route.fulfill({json:{access_token:token}}) : route.fulfill({status:400,json:{}});
+      }
+      if (u.pathname === "/auth/v1/logout") return route.fulfill({status:204});
       const func = path.basename(u.pathname),
         body = req.postDataJSON();
-      if (["mb_admin", "mb_classroom", "mb_roster", "mb_cup_admin", "mb_teacher_team"].includes(func))
-        assert.match(req.headers().authorization, /^Bearer (test|second)$/);
+      if (["mb_staff", "mb_admin", "mb_classroom", "mb_roster", "mb_cup_admin", "mb_teacher_team"].includes(func))
+        assert.match(req.headers().authorization, /^Bearer (test|second|teacher)$/);
       assert.equal(req.headers().apikey, "sb_publishable_test");
       const params = args[func].map((k) =>
         typeof body[k] === "object" ? JSON.stringify(body[k]) : body[k],
       );
       try {
         const res = await db.transaction(async (tx) => {
+          if (req.headers().authorization === "Bearer teacher")
+            await tx.exec(`set local test.caller='${teacherId}'`);
           if (req.headers().authorization === "Bearer second")
             await tx.exec("set local test.caller='00000000-0000-4000-a000-222222222222'");
           return tx.query(
@@ -121,14 +137,27 @@ create function auth.uid() returns uuid language sql as $$select coalesce(nullif
     assert.deepEqual(calls, []);
     assert.equal(await guest.evaluate(() => localStorage.length), 0);
     assert.equal(await guest.locator(".role-choices a").count(),2);
-    await guest.click('.role-choices a[href="#admin"]');
+    await guest.click('.role-choices a[href="#teacher"]');
+    assert.equal(await guest.locator("[data-mode]").count(),2);
     await guest.click('[data-mode="register"]');
+    assert.equal(await guest.locator("form input").count(),2);
     await guest.fill('[name=email]', "new.teacher@gmail.com");
-    await guest.fill('[name=classes]', "6A3");
+    await guest.fill('[name=password]', "teacher-placeholder");
     await guest.click('[type=submit]');
-    await guest.waitForSelector("dialog[open]");
-    await guest.click("#cancel");
-    assert.ok(await guest.isVisible("[name=invitation]"));
+    await guest.waitForSelector("#teacherCode");
+    const teacherCode = await guest.textContent("#teacherCode");
+    assert.match(teacherCode,/^[A-F0-9]{10}$/);
+    assert.equal(await guest.locator("#manageTeam,#manageStudents,#adminLink:visible").count(),0);
+    assert.ok(await guest.evaluate(() => document.body.scrollWidth <= innerWidth));
+    await guest.click("#new");
+    await guest.fill("[name=title]","Bài của cô");
+    await guest.fill("textarea","Cánh chim");
+    await guest.click("[type=submit]");
+    await guest.waitForSelector("article code");
+    await guest.click("#manageClass");
+    await guest.waitForSelector("#refreshEmpty");
+    await guest.click("#logout");
+    await guest.waitForSelector(".teacher-entry");
     await guest.click(".brand");
     await guest.fill(field,sentence);
     await guest.click('.role-choices a[href="#student"]');
@@ -357,16 +386,14 @@ create function auth.uid() returns uuid language sql as $$select coalesce(nullif
     await db.exec("delete from mb.students where student='FBN1001'");
     console.log("OK: welcome, reauthentication, errors, time, fingers, 30 lessons, private history");
     const teacher = await open(origin);
-    await teacher.click("#role");
+    await teacher.click("#adminLink");
+    await teacher.waitForSelector(".admin-entry");
+    assert.equal(await teacher.locator("[data-mode]").count(),0);
     await teacher.fill("[name=email]", "test@example.org");
     await teacher.fill("[name=password]", "placeholder");
     await teacher.click("[type=submit]");
     await teacher.click("#manageTeam");
-    await teacher.click("[data-invite]");
-    await teacher.click("#accept");
-    await teacher.waitForSelector("#issued");
-    assert.match(await teacher.inputValue("#issued"),/^[a-f0-9]{32}$/);
-    await teacher.click("#cancel");
+    await teacher.waitForSelector("[data-status]");
     await teacher.fill(".team [name=email]", "second@example.org");
     await teacher.click(".team [type=submit]");
     await teacher.click("#accept");
@@ -501,7 +528,7 @@ create function auth.uid() returns uuid language sql as $$select coalesce(nullif
     await colleague.getByText(/chưa được cấp quyền/).waitFor();
     await colleague.close();
     await teacher.click("#rooms");
-    console.log("OK: simultaneous teacher sessions, shared exams and permission revocation");
+    console.log("OK: simultaneous admin sessions, shared exams and permission revocation");
     const play = async (sid, retake = false) => {
       const p = await open(origin + "?phong=" + code);
       if (!retake) await p.click("#signUp");
@@ -544,6 +571,15 @@ create function auth.uid() returns uuid language sql as $$select coalesce(nullif
     await teacher.getByRole("button", { name: "Khôi phục" }).click();
     await teacher.click("#archives");
     await teacher.getByText("Đã đóng", { exact: true }).waitFor();
+    const instructor = await open(origin+"#teacher");
+    await instructor.fill("[name=email]", "new.teacher@gmail.com");
+    await instructor.fill("[name=password]", "teacher-placeholder");
+    await instructor.click("[type=submit]");
+    await instructor.waitForSelector("#teacherCode");
+    assert.equal(await instructor.textContent("#teacherCode"),teacherCode);
+    assert.equal(await instructor.locator("article").count(),1);
+    await instructor.click("#manageClass");
+    await instructor.waitForSelector("#refreshEmpty");
     const newcomer = await open(origin + "#student");
     await newcomer.click("#signUp");
     assert.equal(await newcomer.locator("form input").count(), 3);
@@ -552,31 +588,45 @@ create function auth.uid() returns uuid language sql as $$select coalesce(nullif
     await newcomer.fill("[name=class_name]", "7X");
     await newcomer.click("form [type=submit]");
     await newcomer.waitForSelector("#studentOut");
-    await teacher.click("#manageClass");
-    await teacher.selectOption("#courseGrade","7X");
-    await teacher.getByText("Tiến độ lớp 7X").waitFor();
-    await teacher.selectOption("[name=lesson]","1");
-    await teacher.click(".assign-form button");
-    await teacher.click("#accept");
-    await teacher.waitForSelector("#closeCourse");
-    await teacher.getByText("Chưa bắt đầu").waitFor();
+    await newcomer.click("#teacherLinks summary");
+    await newcomer.fill("#joinTeacher [name=code]",teacherCode);
+    await newcomer.click("#joinTeacher button");
+    await newcomer.waitForSelector("[data-leave]");
+    await instructor.click("#refreshEmpty");
+    await instructor.waitForSelector("#courseGrade");
+    await instructor.selectOption("#courseGrade","7X");
+    await instructor.getByText("Tiến độ lớp 7X").waitFor();
+    await instructor.selectOption("[name=lesson]","1");
+    await instructor.click(".assign-form button");
+    await instructor.click("#accept");
+    await instructor.waitForSelector("#closeCourse");
+    await instructor.getByText("Chưa bắt đầu").waitFor();
     await newcomer.click("#refreshTasks");
     await newcomer.click('#assigned [href="#lesson-1"]');
     await newcomer.fill(field,"f");
     await newcomer.waitForFunction(()=>document.querySelector("#end")?.hidden===false);
-    await teacher.click("#refreshClass");
-    await teacher.getByText("Đang làm").waitFor();
+    await instructor.click("#refreshClass");
+    await instructor.getByText("Đang làm").waitFor();
     await newcomer.fill(field, await newcomer.evaluate(() => lessons[0][3]));
     await newcomer.getByText("Đã lưu tiến độ theo mã HS.").waitFor();
     await newcomer.click("#studentLink");
     await newcomer.getByText(/Hoàn thành · 3/).waitFor();
-    await teacher.click("#refreshClass");
-    await teacher.getByText("Hoàn thành", {exact:true}).waitFor();
-    await teacher.click("#closeCourse");
-    await teacher.click("#accept");
-    await teacher.waitForSelector("#closeCourse", {state:"detached"});
+    await instructor.click("#refreshClass");
+    await instructor.getByText("Hoàn thành", {exact:true}).waitFor();
+    await instructor.click("#closeCourse");
+    await instructor.click("#accept");
+    await instructor.waitForSelector("#closeCourse", {state:"detached"});
     await newcomer.click("#refreshTasks");
     await newcomer.getByText(/Chưa có bài được giao/).waitFor();
+    await newcomer.click("#teacherLinks summary");
+    await newcomer.click("[data-leave]");
+    await newcomer.click("#accept");
+    await newcomer.waitForSelector("[data-leave]",{state:"detached"});
+    await instructor.click("#rooms");
+    await instructor.click("#manageClass");
+    await instructor.waitForSelector("#refreshEmpty");
+    await instructor.close();
+    console.log("OK: signup, separate admin and teacher areas, join code, assignments, attempts and disconnect");
     await newcomer.click("#studentOut");
     await newcomer.close();
     const otherMachine = await open(origin + "#student");

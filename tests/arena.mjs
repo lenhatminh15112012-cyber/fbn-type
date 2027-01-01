@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 const db = new PGlite();
 const uid = "00000000-0000-4000-a000-111111111111";
 await db.exec(`create role service_role;create role anon;create role authenticated;create schema auth;
-create table auth.users(id uuid primary key);insert into auth.users values ('${uid}');
+create table auth.users(id uuid primary key, email text,raw_app_meta_data jsonb,created_at timestamptz);insert into auth.users values ('${uid}');
 create function auth.uid() returns uuid language sql as $$select '${uid}'::uuid$$;`);
 await db.exec(readFileSync(new URL("../database/setup.sql", import.meta.url), "utf8"));
 const q = async (s, p = []) => (await db.query("select " + s + " as value", p)).rows[0].value;
@@ -14,7 +14,7 @@ await assert.rejects(admin("list"), /permission denied/);
 await assert.rejects(q("* from mb.entries"), /permission denied/);
 await db.exec("set role authenticated");
 await assert.rejects(admin("list"), /chưa được cấp/);
-await db.exec(`reset role; insert into mb.teachers values ('${uid}');set role authenticated`);
+await db.exec(`reset role; insert into mb.teachers values ('${uid}',true);set role authenticated`);
 await db.exec("set role authenticated");
 const rows = Array.from({ length: 7 }, (_, i) => ({
   student: "A" + i,

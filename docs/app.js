@@ -37,8 +37,9 @@ function render(content) {
   app.innerHTML = content;
   $("#role").innerHTML = adminView
     ? icon("arrow") + "Trang đầu"
-    : icon("shield") + (online && !signedStudent ? "<span><span>Quản trị </span>giáo viên</span>" : "Quản trị");
-  $("#role").href = adminView ? "#welcome" : "#admin";
+    : demo ? "Quản trị" : icon("class") + "Giáo viên";
+  $("#role").href = adminView ? "#welcome" : demo ? "#admin" : "#teacher";
+  $("#adminLink").hidden = adminView || !online || !!signedStudent;
   $("header").hidden = running;
   window.scrollTo(0, 0);
 }
@@ -97,13 +98,13 @@ $("#help").onclick = () =>
     : location.hash === "#student"
       ? popup(
           "Góc học sinh",
-          "<p>Đăng nhập bằng họ tên, lớp và mã FBN. Nếu giáo viên đã thêm em vào danh sách, em không cần đăng ký lại.</p><p>Mở Học sinh để xem bài được giao và đăng xuất khi học xong.</p>",
+          "<p>Đăng nhập bằng họ tên, lớp và mã FBN. Nếu nhà trường đã thêm em vào danh sách, em không cần đăng ký lại.</p><p>Mở Học sinh để xem bài được giao và đăng xuất khi học xong.</p>",
         )
       : document.body.classList.contains("learning")
         ? practice.help()
         : popup(
             "Hướng dẫn",
-            `<p><b>1. Đăng ký</b><br>Nhập mã học sinh, họ tên và lớp theo danh sách của giáo viên.</p><p><b>2. Vào phòng</b><br>Dùng liên kết hoặc mã phòng giáo viên cung cấp. ${demo ? "Mã mẫu là <b>MUCBAY</b>. Chỉ dùng thông tin giả để thử." : ""}</p><p><b>3. Làm bài</b><br>Bật bộ gõ tiếng Việt. Gõ đúng từng vị trí, kể cả dấu cách và xuống dòng. Bấm Nộp bài hoặc chờ hết giờ. Mỗi mã HS có một lượt trong mỗi phòng.</p><p class="note">Giáo viên vào Quản trị để tạo đề, chia sẻ phòng và xem kết quả.</p>`,
+            `<p><b>1. Đăng nhập</b><br>Nhập họ tên, lớp và mã FBN của em.</p><p><b>2. Vào phòng</b><br>Dùng liên kết hoặc mã phòng giáo viên cung cấp. ${demo ? "Mã mẫu là <b>MUCBAY</b>. Chỉ dùng thông tin giả để thử." : ""}</p><p><b>3. Làm bài</b><br>Bật bộ gõ tiếng Việt. Gõ đúng từng vị trí, kể cả dấu cách và xuống dòng. Bấm Nộp bài hoặc chờ hết giờ. Mỗi mã HS có một lượt trong mỗi phòng.</p><p class="note">Giáo viên vào Góc giáo viên để tạo đề, chia sẻ phòng và xem kết quả.</p>`,
           );
 $("#status").className = online ? "online" : "";
 $("#status").textContent = demo
@@ -292,8 +293,9 @@ function resultsStudent(r, title) {
   $("#done").onclick = () => (location.hash = "home");
 }
 function adminLogin() {
-  adminView = true;
-  teacherEntry();
+  staffProfile = null;
+  archivedView = false;
+  staffEntry();
 }
 async function teacherLogout() {
   const token = access;
@@ -310,12 +312,15 @@ async function teacherLogout() {
 
 let archivedView = false;
 async function dashboard(items) {
+  const session = access;
   items = items || (await adminCall("list"));
-  if (!adminView) return;
+  if (!adminView || !session || session !== access || !staffProfile) return;
+  const admin = staffProfile.portal === "admin";
   const all = items;
   items = all.filter((e) => !!e.archived === archivedView);
-  render(`<section class="stack"><div class="row between wrap"><h1>${archivedView ? "Phòng đã lưu trữ" : "Góc giáo viên"}</h1>
- <div class="row actions wrap">${online ? `<button class="light" id="manageClass">${icon("map")}Học phần và tiến độ</button><button class="light" id="manageTeam">${icon("shield")}Quản trị viên</button><button class="light" id="manageCups">${icon("cup")}Giải đấu</button><button class="light" id="manageStudents">${icon("class")}Quản lý học sinh</button>` : ""}<button class="light" id="archives">${archivedView ? "Về quản lý" : "Lưu trữ (" + all.filter((e) => e.archived).length + ")"}</button><button class="light" id="logout">Đăng xuất</button><button class="primary" id="new">${icon("plus")}Mở cuộc thi</button></div></div>
+  render(`<section class="stack"><div class="row between wrap"><h1>${archivedView ? "Phòng đã lưu trữ" : admin ? "Quản trị Mực Bay" : "Góc giáo viên"}</h1>
+ <div class="row actions wrap">${online ? `<button class="light" id="manageClass">${icon("map")}Học phần và tiến độ</button><button class="light" id="manageCups">${icon("cup")}Giải đấu</button>${admin ? `<button class="light" id="manageTeam">${icon("shield")}Quản lý tài khoản</button><button class="light" id="manageStudents">${icon("class")}Quản lý học sinh</button>` : ""}` : ""}<button class="light" id="archives">${archivedView ? "Về quản lý" : "Lưu trữ (" + all.filter((e) => e.archived).length + ")"}</button><button class="light" id="logout">Đăng xuất</button><button class="primary" id="new">${icon("plus")}Mở cuộc thi</button></div></div>
+ ${admin ? "" : teacherCodeCard()}
  <div class="row between wrap"><p class="muted">Gửi liên kết hoặc mã phòng cho học sinh. Khi đóng phòng, những em đang thi vẫn có thể nộp bài.</p><button id="refreshExams" class="light">${icon("reset")}Làm mới</button></div>
  ${errBox}<div class="list">${
    items
@@ -338,6 +343,7 @@ async function dashboard(items) {
      ? '<div class="card panel">Chưa có phòng nào trong kho lưu trữ.</div>'
      : '<div class="card panel">Chưa có phần thi. Chọn “Mở cuộc thi” để nhập văn bản đầu tiên.</div>')
  }</div></section>`);
+  if ($("#copyTeacherCode")) $("#copyTeacherCode").onclick = copyTeacherCode;
   $("#archives").onclick = () => {
     archivedView = !archivedView;
     dashboard().catch(showError);
@@ -493,6 +499,7 @@ function exportCsv(e, rows) {
   setTimeout(() => URL.revokeObjectURL(link.href), 2000);
 }
 async function report(e) {
+  const session = access;
   const code = e.code,
     currentRows = await adminCall("results", { code }),
     rows = currentRows.flatMap((b) => [
@@ -502,7 +509,8 @@ async function report(e) {
         .reverse()
         .map((row) => ({ ...row, previous: true })),
     ]);
-  if (!adminView) return;
+  if (!adminView || !session || access !== session || !staffProfile) return;
+  columns[0] = staffProfile?.portal === "teacher" ? "Mã dự thi" : "Mã HS";
   const done = currentRows.filter((x) => x.result);
   render(`<div class="stack"><div class="row wrap between"><h2>${esc(e.title)}</h2><button class="light" id="back">Về quản lý</button></div>
  <div class="card panel stack">
@@ -574,7 +582,7 @@ function welcome(plain = false) {
         <section class="coach"><h2>${icon("target")} ${esc(advice.topic)}</h2><p>${esc(advice.tip)}</p></section>
         <h2 class="pick-title">Bạn là giáo viên hay học sinh?</h2>
         <div class="role-choices">
-          <a class="btn" href="#admin">${icon("class")}Giáo viên<small>Mở cuộc thi, giao bài và xem tiến độ lớp</small></a>
+          <a class="btn" href="#teacher">${icon("class")}Giáo viên<small>Mở cuộc thi, giao bài và xem tiến độ lớp</small></a>
           <a class="btn" href="#student">${icon("keys")}Học sinh<small>Luyện gõ, làm bài được giao và dự thi</small></a>
         </div>
         <div class="row wrap between"><small>Lượt gõ thử không được lưu.</small>
@@ -592,10 +600,10 @@ function route() {
   let page = location.hash.slice(1) || (linked ? "exam" : "welcome");
   if (page === "welcome" && (signedStudent || demo)) page = "home";
   if (page === "register" && signedStudent) page = "student";
-  adminView = page === "admin";
+  adminView = page === "admin" || page === "teacher";
   if (adminView && signedStudent) arena.logout();
   const gate = online && !signedStudent && !adminView;
-  const learning = !gate && !["exam", "admin", "student", "arena", "welcome"].includes(page);
+  const learning = !gate && !["exam", "admin", "teacher", "student", "arena", "welcome"].includes(page);
   document.body.classList.toggle("learning", learning);
   document.body.classList.toggle("entrance", gate || adminView);
   const opening = gate && page === "welcome";
@@ -620,7 +628,8 @@ function route() {
     : examStatus;
   person = {};
   currentCode = "";
-  if (!adminView) access = "";
+  access = "";
+  staffProfile = null;
   if (gate) {
     $("#status").textContent = "Mực Bay · Luyện gõ tiếng Việt";
     if (page === "welcome") return welcome();
