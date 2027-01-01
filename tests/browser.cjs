@@ -20,7 +20,30 @@ create function auth.uid() returns uuid language sql as $$select coalesce(nullif
   const errors = [];
   const origin = "https://school.test/muc-bay/";
   const teacherId = "00000000-0000-4000-a000-444444444444";
-  let teacherLogin;
+  let teacherLogin, activateAdmin, newAdmin;
+  const invitedId = "00000000-0000-4000-a000-666666666666";
+  const activation = require("node:module").stripTypeScriptTypes(
+    fs.readFileSync(path.join(__dirname, "../supabase/functions/admin-activate/index.ts"), "utf8"));
+  new Function("Deno","fetch",activation)({
+    serve: fn => activateAdmin=fn,
+    env: {get: k => k === "SUPABASE_URL" ? "https://stub.supabase.co" : "SERVER_ONLY"}
+  }, async (url,options) => {
+    const data = JSON.parse(options.body);
+    assert.equal(options.headers.Authorization, "Bearer SERVER_ONLY");
+    if (url.endsWith("/mb_admin_activation")) {
+      const result = await db.query("select public.mb_admin_activation($1,$2,$3) as ok",
+        [data.addr,data.invitation,data.new_user]);
+      return Response.json(result.rows[0].ok);
+    }
+    assert.equal(url,"https://stub.supabase.co/auth/v1/admin/users");
+    assert.deepEqual(data,{email:"invitee@example.org",password:"New-password-demo",email_confirm:true,
+      app_metadata:{mb_admin_signup:true}});
+    assert.equal(newAdmin,undefined);
+    await db.query("insert into auth.users(id,email,email_confirmed_at,raw_app_meta_data) values ($1,$2,now(),$3)",
+      [invitedId,data.email,JSON.stringify(data.app_metadata)]);
+    newAdmin = data;
+    return Response.json({id:invitedId});
+  });
   const args = {
     mb_staff: ["portal"],
     mb_classroom: ["op", "data"],
@@ -62,9 +85,14 @@ create function auth.uid() returns uuid language sql as $$select coalesce(nullif
           [teacherId,teacherLogin,JSON.stringify({mb_gmail:email})]);
         return route.fulfill({json:{ok:true}});
       }
+      if (u.pathname === "/functions/v1/admin-activate") {
+        const res = await activateAdmin(new Request(req.url(), {method:"POST",body:req.postData()}));
+        return route.fulfill({status:res.status,json:await res.json()});
+      }
       if (u.pathname === "/auth/v1/token") {
-        const { email } = req.postDataJSON();
-        const token = email === teacherLogin ? "teacher" : email === "second@example.org" ? "second" :
+        const { email, password } = req.postDataJSON();
+        const token = newAdmin && email === newAdmin.email && password === newAdmin.password ? "invitee" :
+          email === teacherLogin ? "teacher" : email === "second@example.org" ? "second" :
           email === "test@example.org" ? "test" : "";
         return token ? route.fulfill({json:{access_token:token}}) : route.fulfill({status:400,json:{}});
       }
@@ -72,13 +100,15 @@ create function auth.uid() returns uuid language sql as $$select coalesce(nullif
       const func = path.basename(u.pathname),
         body = req.postDataJSON();
       if (["mb_staff", "mb_admin", "mb_classroom", "mb_roster", "mb_cup_admin", "mb_teacher_team"].includes(func))
-        assert.match(req.headers().authorization, /^Bearer (test|second|teacher)$/);
+        assert.match(req.headers().authorization, /^Bearer (test|second|teacher|invitee)$/);
       assert.equal(req.headers().apikey, "sb_publishable_test");
       const params = args[func].map((k) =>
         typeof body[k] === "object" ? JSON.stringify(body[k]) : body[k],
       );
       try {
         const res = await db.transaction(async (tx) => {
+          if (req.headers().authorization === "Bearer invitee")
+            await tx.exec(`set local test.caller='${invitedId}'`);
           if (req.headers().authorization === "Bearer teacher")
             await tx.exec(`set local test.caller='${teacherId}'`);
           if (req.headers().authorization === "Bearer second")
@@ -138,6 +168,7 @@ create function auth.uid() returns uuid language sql as $$select coalesce(nullif
     assert.equal(await guest.evaluate(() => localStorage.length), 0);
     assert.equal(await guest.locator(".role-choices a").count(),2);
     await guest.click('.role-choices a[href="#teacher"]');
+    await guest.waitForSelector("[data-mode]");
     assert.equal(await guest.locator("[data-mode]").count(),2);
     await guest.click('[data-mode="register"]');
     assert.equal(await guest.locator("form input").count(),2);
@@ -394,9 +425,48 @@ create function auth.uid() returns uuid language sql as $$select coalesce(nullif
     await teacher.click("[type=submit]");
     await teacher.click("#manageTeam");
     await teacher.waitForSelector("[data-status]");
+    assert.equal(await teacher.locator(".team form input").count(),1);
+    await teacher.fill(".team [name=email]", "invitee@example.org");
+    await teacher.getByRole("button", {name:"Cấp quyền",exact:true}).click();
+    const firstLink = await teacher.inputValue("#inviteLink");
+    assert.ok(firstLink.startsWith(origin+"#admin-invite="));
+    assert.ok(!firstLink.includes("invitee") && !firstLink.includes("12345678"));
+    assert.match(await teacher.getAttribute("#composeInvite","href"),/^mailto:invitee@example.org[?]/);
+    await teacher.click("#cancel");
+    await teacher.waitForSelector("#inviteLink",{state:"detached"});
+    await teacher.click("[data-reissue]");
+    await teacher.click("#accept");
+    const invitation = await teacher.inputValue("#inviteLink");
+    assert.notEqual(firstLink,invitation);
+    await teacher.click("#cancel");
+    const invitee = await open(invitation);
+    await invitee.waitForSelector("[name=temporary]");
+    assert.equal(invitee.url(),origin+"#admin");
+    await invitee.fill("[name=email]","invitee@example.org");
+    await invitee.fill("[name=temporary]","wrong");
+    await invitee.fill("[name=password]","New-password-demo");
+    await invitee.click("[type=submit]");
+    await invitee.getByText(/Mật khẩu tạm chưa đúng/).waitFor();
+    assert.equal(newAdmin,undefined);
+    await invitee.fill("[name=temporary]","12345678");
+    await invitee.click("[type=submit]");
+    await invitee.click("#manageTeam");
+    await invitee.waitForSelector(".team");
+    assert.equal(await invitee.locator(".team form").count(),0);
+    await invitee.click("#logout");
+    await invitee.fill("[name=email]","invitee@example.org");
+    await invitee.fill("[name=password]","12345678");
+    await invitee.click("[type=submit]");
+    await invitee.getByText(/Email hoặc mật khẩu Mực Bay chưa đúng/).waitFor();
+    await invitee.close();
+    await teacher.click("#reloadTeam");
+    await teacher.click("[data-remove]");
+    await teacher.click("#accept");
+    await teacher.waitForSelector("[data-remove]",{state:"detached"});
+    assert.equal(await teacher.locator("[data-reissue]").count(),0);
+    console.log("OK: one-click admin invitation, rotation, first login, private password, revoke");
     await teacher.fill(".team [name=email]", "second@example.org");
     await teacher.click(".team [type=submit]");
-    await teacher.click("#accept");
     await teacher.waitForSelector("[data-remove]");
     const colleague = await open(origin + "#admin");
     await colleague.fill("[name=email]", "second@example.org");

@@ -598,6 +598,11 @@ function route() {
   practice.stop();
   arena.stop();
   let page = location.hash.slice(1) || (linked ? "exam" : "welcome");
+  const invitation = online && /^admin-invite=([a-f0-9]{64})$/.exec(page)?.[1];
+  if (invitation) {
+    page = "admin";
+    history.replaceState(null, "", location.pathname + "#admin");
+  }
   if (page === "welcome" && (signedStudent || demo)) page = "home";
   if (page === "register" && signedStudent) page = "student";
   adminView = page === "admin" || page === "teacher";
@@ -650,7 +655,8 @@ function route() {
     $("#status").textContent = "Mực Bay · Góc học sinh";
     return showStudent();
   }
-  if (adminView) adminLogin();
+  if (invitation) adminFirstLogin(invitation);
+  else if (adminView) adminLogin();
   else home();
 }
 window.onhashchange = route;

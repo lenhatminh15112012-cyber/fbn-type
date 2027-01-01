@@ -780,25 +780,85 @@ create function public.mb_study(op text,data jsonb) returns jsonb
 language sql security invoker set search_path='' as $$select mb.study(op,data)$$;
 revoke all on function mb.study(text,jsonb),public.mb_study(text,jsonb) from public,anon,authenticated;
 grant execute on function mb.study(text,jsonb),public.mb_study(text,jsonb) to anon;
+-- Only the owner receives the raw, single-use invitation on issue.
+create table mb.admin_invites (
+ email text primary key,
+ invited_by uuid not null references mb.teachers(id) on delete cascade,
+ token_hash bytea not null unique,
+ expires timestamptz not null
+);
+alter table mb.admin_invites enable row level security;
+revoke all on mb.admin_invites from public,anon,authenticated;
+
+-- The activation service checks the invitation before creating an Auth user,
+-- then locks and checks it again before atomically granting and consuming it.
+create function mb.admin_activation(addr text,invitation text,new_user uuid) returns boolean
+language plpgsql security definer set search_path='' as $$
+begin
+ if (invitation ~ '^[0-9a-f]{64}$') is not true then return false; end if;
+ perform 1 from mb.admin_invites i join mb.teachers t on t.id=i.invited_by
+  where i.email=addr and i.token_hash=sha256(convert_to(invitation,'UTF8'))
+    and i.expires>clock_timestamp() and t.is_owner and t.enabled
+  for update of i for share of t;
+ if not found then return false; end if;
+ if new_user is null then return true; end if;
+ perform 1 from auth.users u where u.id=new_user and lower(u.email)=addr
+   and u.email_confirmed_at is not null and u.deleted_at is null
+   and (u.banned_until is null or u.banned_until<=now()) and not u.is_anonymous and not u.is_sso_user
+   and u.raw_app_meta_data->>'mb_gmail' is null and u.raw_app_meta_data->>'mb_admin_signup'='true'
+  for share;
+ if not found then return false; end if;
+ insert into mb.teachers(id,delegated_admin) values(new_user,true) on conflict(id) do nothing;
+ if not found then return false; end if;
+ delete from mb.admin_invites where email=addr;
+ return true;
+end $$;
+create function public.mb_admin_activation(addr text,invitation text,new_user uuid) returns boolean
+language sql security invoker set search_path='' as $$select mb.admin_activation(addr,invitation,new_user)$$;
+revoke all on function mb.admin_activation(text,text,uuid),public.mb_admin_activation(text,text,uuid) from public,anon,authenticated;
+grant execute on function mb.admin_activation(text,text,uuid),public.mb_admin_activation(text,text,uuid) to service_role;
+
 -- Membership is scoped to the current project. Only the primary account may delegate access.
 create function mb.teacher_team(op text,data jsonb) returns jsonb
 language plpgsql security definer set search_path='' as $$
 declare caller uuid:=auth.uid(); manager boolean; target_id uuid; addr text; members jsonb;
+ pending jsonb:='[]'; invitation text;
 begin
  select is_owner into manager from mb.teachers where id=caller and enabled and (is_owner or delegated_admin) for share;
  if not found then raise exception 'Tài khoản chưa được cấp quyền quản trị.'; end if;
  if op is distinct from 'list' then
   if not manager then raise exception 'Chỉ quản trị chính mới được thay đổi quyền.'; end if;
   addr:=lower(btrim(data->>'email'));
-  if op='grant' then
+  if op in ('grant','reissue') then
+   if (length(addr) between 5 and 254 and addr ~ '^[a-z0-9_%+-][a-z0-9._%+-]*@[a-z0-9][a-z0-9.-]*[.][a-z]{2,63}$'
+       and addr not like '%@teacher.%.supabase.co' and position('..' in addr)=0
+       and position('.@' in addr)=0 and length(split_part(addr,'@',1))<=64) is not true then
+    raise exception 'Email quản trị không hợp lệ.';
+   end if;
+   if op='reissue' then
+    perform 1 from mb.admin_invites where email=addr for update;
+    if not found then raise exception 'Lời mời không còn hiệu lực. Hãy làm mới danh sách.'; end if;
+   end if;
    select u.id into target_id from auth.users u
     where lower(u.email)=addr and u.email_confirmed_at is not null and u.deleted_at is null
       and (u.banned_until is null or u.banned_until<=now()) and not u.is_anonymous and not u.is_sso_user
-      and u.raw_app_meta_data->>'mb_gmail' is null and lower(u.email) not like '%@teacher.%.supabase.co'
+      and u.raw_app_meta_data->>'mb_gmail' is null
     for share;
-   if not found then raise exception 'Chưa có tài khoản quản trị với email đã xác nhận.'; end if;
-   insert into mb.teachers(id,delegated_admin) values(target_id,true) on conflict(id) do nothing;
-   if not found then raise exception 'Tài khoản này đã có quyền.'; end if;
+   if found and op='grant' then
+    insert into mb.teachers(id,delegated_admin) values(target_id,true) on conflict(id) do nothing;
+    if not found then raise exception 'Tài khoản này đã có quyền.'; end if;
+    delete from mb.admin_invites where email=addr;
+   elsif exists(select from auth.users where lower(email)=addr) then
+    raise exception 'Chưa có tài khoản đủ điều kiện. Hãy kiểm tra trạng thái email và làm mới danh sách.';
+   else
+    invitation:=replace(gen_random_uuid()::text||gen_random_uuid()::text,'-','');
+    insert into mb.admin_invites(email,invited_by,token_hash,expires)
+     values(addr,caller,sha256(convert_to(invitation,'UTF8')),clock_timestamp()+interval '24 hours')
+     on conflict(email) do update set invited_by=excluded.invited_by,token_hash=excluded.token_hash,expires=excluded.expires;
+   end if;
+  elsif op='cancel' then
+   delete from mb.admin_invites where email=addr;
+   if not found then raise exception 'Lời mời không còn hiệu lực. Hãy làm mới danh sách.'; end if;
   elsif op='revoke' then
    delete from mb.teachers t using auth.users u where u.id=t.id and t.id=(data->>'id')::uuid
     and lower(u.email)=addr and t.id<>caller and not t.is_owner and t.delegated_admin;
@@ -813,7 +873,12 @@ begin
   'id',t.id,'owner',t.is_owner,'me',t.id=caller,'admin',t.is_owner or t.delegated_admin,'enabled',t.enabled)
   order by t.is_owner desc,t.delegated_admin desc,u.email),'[]') into members
  from mb.teachers t join auth.users u on u.id=t.id where manager or t.id=caller;
- return jsonb_build_object('owner',manager,'members',members,'total',jsonb_array_length(members));
+ if manager then
+  select coalesce(jsonb_agg(jsonb_build_object('email',email,'expires',expires) order by expires desc),'[]')
+   into pending from mb.admin_invites;
+ end if;
+ return jsonb_build_object('owner',manager,'members',members,'total',jsonb_array_length(members),
+  'pending',pending,'invitation',invitation);
 end $$;
 create function public.mb_teacher_team(op text,data jsonb) returns jsonb
 language sql security invoker set search_path='' as $$select mb.teacher_team(op,data)$$;
