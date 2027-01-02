@@ -6,7 +6,7 @@
 
 Em có thể gõ thử một câu ngay trên trang đầu mà chưa cần tài khoản. Chọn **Gõ không dấu** trước khi bắt đầu nếu máy chưa bật bộ gõ tiếng Việt. Đồng hồ bắt đầu từ ký tự đầu tiên. Gõ hết câu hoặc bấm **Kết thúc** để xem tốc độ, độ chính xác, số lỗi và lời khuyên. Lượt thử không được lưu vào lịch sử hoặc gửi lên máy chủ.
 
-Sau khi xem kết quả, chọn **Giáo viên** hoặc **Học sinh**. Chọn **Gõ lại** để thử thêm. Người đã có tài khoản có thể đi thẳng từ đầu trang. Liên kết phòng thi vẫn mở phần đăng nhập học sinh.
+Sau khi xem kết quả, chọn **Giáo viên** hoặc **Học sinh**. Chọn **Gõ lại** để thử thêm. Người đã có tài khoản có thể đi thẳng từ đầu trang. Để thi trực tiếp, chọn **Tham gia thi đấu trực tiếp** ngay trên trang chủ.
 
 ## Giáo viên
 
@@ -39,7 +39,7 @@ Dòng **Em đang gõ** hiển thị chính xác những gì em nhập bên dư�
 
 ## Luyện tập tự do
 
-Từ trang chủ, chọn **Luyện tốc độ** hoặc **30 bài gõ 10 ngón**. Khách luyện miễn phí và lưu kết quả trên thiết bị. Để đồng bộ, xem tiến bộ cá nhân, nhận học phần và thi trực tuyến, hãy đăng nhập. Chọn tiếng Việt, không dấu hoặc tiếng Anh trong 30 giây, 60 giây, 2 phút hoặc 5 phút. Bật bộ gõ tiếng Việt trên thiết bị khi cần. Bàn phím ảo gợi ý phím cơ sở và ngón tay. Đồng hồ bắt đầu từ ký tự đầu tiên. WPM tính bằng số ký tự đúng mỗi phút chia 5.
+Từ trang chủ, chọn **Luyện tốc độ** hoặc **30 bài gõ 10 ngón**. Khách luyện miễn phí và lưu kết quả trên thiết bị. Để đồng bộ, xem tiến bộ cá nhân, nhận học phần và thi theo danh sách lớp, hãy đăng nhập. Chọn tiếng Việt, không dấu hoặc tiếng Anh trong 30 giây, 60 giây, 2 phút hoặc 5 phút. Bật bộ gõ tiếng Việt trên thiết bị khi cần. Bàn phím ảo gợi ý phím cơ sở và ngón tay. Đồng hồ bắt đầu từ ký tự đầu tiên. WPM tính bằng số ký tự đúng mỗi phút chia 5.
 
 **Hành trình** có 6 chặng, mỗi chặng gồm 5 bài. Hoàn thành bài với độ chính xác từ 80%, 90% hoặc 98% để nhận 1, 2 hoặc 3 sao. Sau mỗi lượt, trang kết quả gợi ý một bài ôn theo nhóm lỗi thường gặp trong phần đã gõ sau khi sửa. Với lượt chính xác, trang gợi ý hoàn thành bài hoặc tăng dần tốc độ. Phần nhận xét được tính trên thiết bị, văn bản luyện gõ không gửi lên máy chủ.
 
@@ -76,9 +76,15 @@ Trong **Giải đấu**, chọn **Xóa giải** ở danh sách hoặc trong bả
 
 ## Thi trực tiếp trên màn hình lớn
 
-Xem [hướng dẫn tổ chức và bảng điểm mẫu](https://lenhatminh15112012-cyber.github.io/fbn-type/thi-truc-tiep.html). Giáo viên quản lý phòng do mình tạo. Quản trị viên quản lý phòng toàn trường. Học sinh đã đăng nhập vào [Thi trực tiếp](https://lenhatminh15112012-cyber.github.io/fbn-type/#live) bằng mã phòng riêng do người tổ chức cung cấp. Chỉ chia sẻ mã phòng với nhóm dự thi.
+Xem [hướng dẫn tổ chức và bảng điểm mẫu](https://lenhatminh15112012-cyber.github.io/fbn-type/thi-truc-tiep.html). Giáo viên quản lý phòng do mình tạo. Quản trị viên quản lý phòng toàn trường. Chọn **Thi trực tiếp → Tạo phòng trực tiếp → Mở phòng chờ**. Chỉ chia sẻ mã phòng với nhóm dự thi.
 
-Máy chủ chốt điểm theo thời gian nhận bài. Máy thí sinh gửi bản gõ tạm thời khi có thay đổi. Cơ sở dữ liệu chỉ lưu số liệu chấm điểm. Bảng chiếu dùng tên gọi và số báo danh, không hiển thị mã đăng nhập. Giới hạn phần mềm 200 thí sinh mỗi phòng không phải cam kết về tải. Hãy chạy thử trên mạng của trường trước khi tổ chức.
+1. Trên trang chủ, học sinh chọn [Tham gia thi đấu trực tiếp](https://lenhatminh15112012-cyber.github.io/fbn-type/#live). Không cần đăng ký tài khoản, đăng nhập hay kết nối với giáo viên.
+2. Nhập mã phòng gồm 7 ký tự. Hệ thống tự kiểm tra mã. Nếu mã sai, nhập lại. Nếu phòng đã kết thúc, bắt đầu thi hoặc đủ người, hệ thống báo lý do và không đăng ký thêm thí sinh.
+3. Kiểm tra tên phòng rồi nhập **Họ và tên** và chọn **Vào phòng thi**. Đối chiếu số báo danh với giáo viên và giữ nguyên thẻ trình duyệt khi thi.
+
+Họ tên được lưu theo phòng thi. Thẻ trình duyệt giữ mã phiên riêng cho từng phòng để em có thể tải lại trang rồi nhập lại mã phòng mà vẫn giữ số báo danh. Đóng thẻ khi dùng xong máy chung.
+
+Máy chủ chốt điểm theo thời gian nhận bài. Máy thí sinh gửi bản gõ tạm thời khi có thay đổi. Hệ thống lưu các chỉ số chấm điểm, không lưu nội dung câu trả lời. Bảng chiếu dùng tên gọi và số báo danh, không hiển thị mã đăng nhập. Giới hạn phần mềm 200 thí sinh mỗi phòng không phải cam kết về tải. Hãy chạy thử trên mạng của trường trước khi tổ chức.
 
 ## Phòng thi trên lớp
 

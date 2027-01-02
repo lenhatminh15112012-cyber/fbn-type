@@ -565,7 +565,7 @@ function welcome(plain = false) {
   const modes = `<div class="practice-modes">
     <a href="#home">${icon("gauge")}Luyện tốc độ</a>
     <a href="#lessons">${icon("map")}30 bài gõ 10 ngón</a>
-    <a href="#lesson-1">${icon("hand")}Tập đặt tay</a></div>`;
+    <a href="#lesson-1">${icon("hand")}Tập đặt tay</a>${live.entry()}</div>`;
   const tour = `<ol class="tour">
     <li><span>${icon("hand")}</span><div><h2>Gõ bằng 10 ngón</h2><p>Đặt hai ngón trỏ lên F và J. Ngón tay có chấm xanh sẽ chỉ phím tiếp theo.</p></div></li>
     <li><span>${icon("map")}</span><div><h2>Chinh phục 30 bài</h2><p>Luyện từ dấu thanh đến đoạn văn. Xem số sao và bài cần ôn sau mỗi lượt.</p></div></li>
@@ -631,7 +631,7 @@ function route() {
   $("#studentLink").classList.toggle("connected", !!signedStudent);
   $("#studentLink").title = signedStudent ? "Góc học sinh · Đăng xuất" : "Đăng nhập học sinh";
   $("#examLink").hidden = adminView || gate || guest;
-  $("#help").hidden = gate || adminView;
+  $("#help").hidden = gate || adminView || page === "live";
   for (const a of document.querySelectorAll(".tabs a,#examLink")) {
     const active = a.hash === "#" + (page.startsWith("lesson-") ? "lessons" : page);
     if (active) a.setAttribute("aria-current", "page");
@@ -646,6 +646,10 @@ function route() {
   currentCode = "";
   access = "";
   staffProfile = null;
+  if (page === "live" && online) {
+    $("#status").textContent = "Mực Bay · Thi đấu trực tiếp";
+    return live.join();
+  }
   if (gate) {
     $("#status").textContent = "Mực Bay · Luyện gõ tiếng Việt";
     if (page === "welcome") return welcome();
@@ -658,7 +662,6 @@ function route() {
     );
     return;
   }
-  if (page === "live" && online) return live.join();
   if (page === "arena" && online) {
     $("#status").textContent = "Mực Bay · Thi đấu";
     return arena.open();

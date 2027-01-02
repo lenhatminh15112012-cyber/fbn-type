@@ -50,7 +50,7 @@ function showStudent(register = false, initial = {}) {
     render(`<section class="sheet account stack">
       <div class="row"><img src="mascot.svg" alt=""><div><span class="pill ok">Đã đăng nhập</span>
        <h1>${esc(s.fullname)}</h1><p>Mã FBN · ${esc(s.student)}${s.class_name ? ` · Lớp ${esc(s.class_name)}` : ""}</p></div></div>
-      <a href="#live" class="btn live-entry">${icon("cup")}Thi trực tiếp · Nhập mã phòng</a>
+      ${live.entry("light")}
       <div id="assigned"></div>
       <div id="teacherLinks"></div>
       <div class="journey-summary"><div class="row between"><b>${done}/30 bài hoàn thành</b><span>★ ${Object.values(best).reduce((n, v) => n + v, 0)}/90</span></div>

@@ -1,13 +1,29 @@
 .practice-modes {
   display:flex; justify-content:center; flex-wrap:wrap; gap:9px; margin:0 auto 20px;
 }
-.practice-modes a,.live-entry {
+.practice-modes a:where(:not(.live-entry)) {
   display:flex; align-items:center; justify-content:center; gap:8px;
   background:#fff; color:#2648b7; border:1px solid #ccd8fa; border-radius:14px;
   padding:11px 18px; font-size:15px; font-weight:700;
 }
-.practice-modes a:hover,.live-entry:hover {background:#e6edff;border-color:#849fea}
-.live-entry {background:#e9f6ff; color:#124e91}
+.practice-modes a:where(:not(.live-entry)):hover {background:#e6edff;border-color:#849fea}
+.live-shortcut {display:flex;justify-content:center;margin:0 0 18px}
+.live-entry {padding-inline:18px}
+.account .live-entry {background:#e9f6ff;color:#124e91}
+.account .live-entry:hover {background:#e6edff;border-color:#849fea}
+.live-join h1 {font-size:clamp(21px,5vw,26px);letter-spacing:-.03em}
+.live-join .row small {color:#304cbe;font-weight:700}
+.live-join [name=room] {font-size:22px;letter-spacing:.18em;font-weight:700}
+.live-join [name=room]::placeholder {font-size:16px;letter-spacing:normal;font-weight:400}
+.live-join .primary {min-height:48px}
+.live-join .plain {justify-self:center;padding:4px 12px}
+.live-join input[aria-invalid] {border-color:var(--red)}
+.live-room {display:grid;gap:4px;background:#e4f8f1;color:#0d614e;border-radius:12px;padding:14px 16px;overflow-wrap:anywhere}
+.live-room span {font-size:14px}
+.zen .live-shortcut {display:none}
+@media(max-width:950px){
+  .practice-modes .live-entry {flex-basis:100%;max-width:360px}
+}
 .live-menu,.live-create {max-width:850px; margin:auto}
 .live-menu .sheet {padding:25px}
 .live-menu h2 {font-size:21px}
@@ -52,7 +68,10 @@
 @media(max-width:800px){
   .practice-modes {gap:5px;margin-bottom:12px}
   .practice-modes a {font-size:13px;padding:9px;gap:4px}
-  .practice-modes svg {display:none}
+  .practice-modes a:where(:not(.live-entry)) svg {display:none}
+  .practice-modes .live-entry {font-size:15px;padding:11px;gap:8px}
+  .opening .practice-modes {max-width:490px}
+  .live-shortcut {margin-bottom:14px}
   .opening nav.row,.public-practice nav.row {height:auto;flex-wrap:wrap;padding:10px 0;gap:5px}
   .opening nav .btn,.public-practice nav .btn {padding:8px;font-size:13px}
   .opening nav .brand,.public-practice nav .brand {font-size:18px}
@@ -66,4 +85,5 @@
   .opening nav .brand,.public-practice nav .brand {width:100%;justify-content:center}
   .opening nav .grow,.public-practice nav .grow {display:none}
   .practice-modes a {font-size:12px;padding:7px}
+  .live-entry {font-size:14px;padding-inline:8px}
 }

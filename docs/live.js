@@ -3,7 +3,7 @@ const live = (() => {
   let epoch = 0, timer, clock;
   const rules = "Mỗi câu tối đa 1.000 điểm theo phần gõ đúng và độ chính xác. Gõ đúng toàn câu được cộng tối đa 200 điểm theo thời gian còn lại.";
   const call = (host, op, data = {}) => request("/rest/v1/rpc/mb_live_" + (host ? "host" : "student"),
-    {op, data:host ? data : {...data, token:signedStudent?.study_token}}, host);
+    {op, data}, host);
   function stop() {
     epoch++;
     clearTimeout(timer);
@@ -18,7 +18,7 @@ const live = (() => {
       <div class="row wrap between"><h1>Thi trực tiếp</h1><button class="light" id="backStaff">Về quản lý</button></div>
       <section class="sheet stack">
         <h2>Cuộc đua gõ phím</h2>
-        <p>Chiếu bảng điểm lên màn hình lớn. Học sinh đăng nhập, chọn <b>Thi trực tiếp</b> và nhập mã phòng. Khi đủ người, bắt đầu đếm ngược 5 giây.</p>
+        <p>Chiếu bảng điểm lên màn hình lớn. Học sinh chọn <b>Tham gia thi đấu trực tiếp</b> trên trang chủ, nhập mã phòng rồi điền họ và tên. Khi đủ người, bắt đầu đếm ngược 5 giây.</p>
         <p class="muted">${rules}</p>
         <a class="guest" href="thi-truc-tiep.html" target="_blank" rel="noopener">Xem hướng dẫn tổ chức và cách chấm điểm ↗</a>
         <button class="primary" id="createLive">${icon("plus")}Tạo phòng trực tiếp</button>
@@ -49,19 +49,110 @@ Khi gõ văn bản tiếng Việt, em hãy chú ý dấu thanh, khoảng cách v
       if (f.isConnected) board(true,code);
     });
   }
+  // Store only a per-room credential for this tab, never a child's name.
+  const tickets = new Map();
+  const roomKey = code => "mucbay.live." + code;
+  function savedTicket(code) {
+    try { return sessionStorage.getItem(roomKey(code)) || tickets.get(code); }
+    catch { return tickets.get(code); }
+  }
+  function remember(code, ticket) {
+    if (ticket) tickets.set(code,ticket);
+    else tickets.delete(code);
+    try {
+      if (ticket) sessionStorage.setItem(roomKey(code),ticket);
+      else sessionStorage.removeItem(roomKey(code));
+    } catch { /* The tab can still use its in-memory ticket. */ }
+  }
   function join() {
-    render(`<form class="card center stack live-create">
-      <div class="row"><span class="badge">${icon("cup")}</span><h1>Thi trực tiếp</h1></div>
-      <p>Nhập mã 7 ký tự trên màn hình của thầy cô để nhận số báo danh.</p>
-      ${field("Mã phòng trực tiếp","room","card","Mã phòng 7 ký tự",7)}
-      ${errBox}<button type="submit" class="primary">Vào phòng ${icon("arrow")}</button>
-      <small>${rules}</small><a class="guest" href="#student">Về góc học sinh</a></form>`);
+    render(`<form class="card center stack live-join">
+      <div class="row"><span class="badge">${icon("cup")}</span>
+        <div><small>Bước 1/2</small><h1>Thi đấu trực tiếp</h1></div></div>
+      <p>Nhập mã gồm 7 ký tự do thầy cô cung cấp. Em không cần đăng nhập.</p>
+      ${field("Mã phòng thi","room","card","Ví dụ A1B2C3D",32)}
+      ${errBox}<button type="submit" class="primary"><span aria-live="polite">Tiếp tục</span> ${icon("arrow")}</button>
+      <a class="guest" href="#welcome">Về trang chủ</a></form>`);
     uppercaseFields("[name=room]");
-    bindForm(async f => {
-      const code = val(f,"room").toUpperCase();
-      if (!/^[A-F0-9]{7}$/.test(code)) throw Error("Hãy kiểm tra mã phòng 7 ký tự.");
-      const state = await call(false,"join",{code});
-      if (f.isConnected) board(false,code,state);
+    const form = $(".live-join"), input = form.elements.room, button = form.querySelector("[type=submit]");
+    const label = button.querySelector("span"), error = form.querySelector(".error");
+    input.spellcheck = false;
+    input.autocapitalize = "characters";
+    input.focus();
+    let revision = 0;
+    function changed(event) {
+      revision++;
+      clearTimeout(timer);
+      error.textContent = "";
+      input.removeAttribute("aria-invalid");
+      button.disabled = false;
+      label.textContent = "Tiếp tục";
+      if (!event.isComposing && val(form,"room").length >= 7)
+        timer = setTimeout(() => form.requestSubmit(), 250);
+    }
+    input.addEventListener("input",changed);
+    input.addEventListener("compositionend",changed);
+    form.onsubmit = async event => {
+      event.preventDefault();
+      clearTimeout(timer);
+      if (button.disabled || !form.isConnected) return;
+      const code = val(form,"room").toUpperCase(), attempt = revision;
+      const current = () => form.isConnected && revision === attempt;
+      error.textContent = "";
+      button.disabled = true;
+      label.textContent = "Đang kiểm tra…";
+      try {
+        if (!/^[A-F0-9]{7}$/.test(code))
+          throw Error("Mã phòng thi không hợp lệ. Em hãy nhập lại đủ 7 ký tự gồm các số 0–9 và chữ A–F.");
+        const ticket = savedTicket(code);
+        const room = await call(false,"check",{code,ticket});
+        if (!current()) return;
+        if (!room.resume) return enterName(code,room.title);
+        const state = await call(false,"join",{code,ticket});
+        if (current()) board(false,code,state,ticket);
+      } catch (err) {
+        if (!current()) return;
+        error.textContent = err.message;
+        input.setAttribute("aria-invalid","true");
+        input.focus();
+        input.select();
+      } finally {
+        if (current()) {
+          button.disabled = false;
+          label.textContent = "Tiếp tục";
+        }
+      }
+    };
+  }
+  function enterName(code,title) {
+    render(`<form class="card center stack live-join">
+      <div class="row"><span class="badge">${icon("user")}</span>
+        <div><small>Bước 2/2</small><h1>Thông tin dự thi</h1></div></div>
+      <div class="live-room"><b>${esc(title)}</b><span>Phòng ${esc(code)}</span></div>
+      ${field("Họ và tên","fullname","user","Nhập họ và tên của em",100,signedStudent || {})}
+      <small>Bảng chiếu chỉ hiện tên gọi và số báo danh của em.</small>
+      ${errBox}<button type="submit" class="primary">Vào phòng thi ${icon("arrow")}</button>
+      <button type="button" id="changeRoom" class="guest plain">Đổi mã phòng</button></form>`);
+    const input = $("[name=fullname]");
+    input.focus();
+    $("#changeRoom").onclick = join;
+    bindForm(async form => {
+      const fullname = val(form,"fullname");
+      if (!fullname) {
+        input.focus();
+        throw Error("Em hãy nhập họ và tên.");
+      }
+      // Reuse the same ticket if the reply is lost after the server assigns a seat.
+      const ticket = savedTicket(code) || crypto.randomUUID();
+      remember(code,ticket);
+      input.readOnly = $("#changeRoom").disabled = true;
+      try {
+        const state = await call(false,"join",{code,ticket,fullname});
+        if (form.isConnected) board(false,code,state,ticket);
+      } catch (err) {
+        if (!form.isConnected) return;
+        input.readOnly = $("#changeRoom").disabled = false;
+        throw err;
+      }
     });
   }
   const seat = n => String(n).padStart(3,"0");
@@ -74,7 +165,7 @@ Khi gõ văn bản tiếng Việt, em hãy chú ý dấu thanh, khoảng cách v
         <td>${row.done || ends ? row.points || 0 : s.state==="typing" ? "Đang gõ" : "Sẵn sàng"}</td>
         <td><b>${row.total.toLocaleString("vi")}</b></td></tr>`).join("")}</tbody></table>`;
   }
-  function board(isHost,code,initial) {
+  function board(isHost,code,initial,ticket) {
     stop();
     const id=epoch;
     let round=-1, state, deadline, pending=false, action="", lastSent="", key="", dirty=false;
@@ -93,7 +184,10 @@ Khi gõ văn bản tiếng Việt, em hãy chú ý dấu thanh, khoảng cách v
     </section>`);
     const panel=$("#liveBoard"), box=$("#liveText"), submit=$("#sendRace"), alert=$("#liveAlert");
     const active=()=>id===epoch && panel.isConnected;
-    $("#leaveBoard").onclick=()=> isHost ? host().catch(showError) : location.hash="student";
+    $("#leaveBoard").onclick=()=>{
+      if (isHost) host().catch(showError);
+      else location.hash = signedStudent ? "student" : "welcome";
+    };
     if (isHost) $("#expand").onclick=async () => {
       try {
         if (document.fullscreenElement) await document.exitFullscreen();
@@ -137,8 +231,11 @@ Khi gõ văn bản tiếng Việt, em hãy chú ý dấu thanh, khoảng cách v
       $("#livePhase").textContent=finished?"Kết quả chung cuộc":lobby?"Chờ thí sinh":
         `Câu ${round}/${s.rounds} · ${state==="countdown"?"Chuẩn bị":review?"Đã chốt điểm":"Gõ theo mẫu"}`;
       if (change) {
-        if (finished) clearInterval(clock);
-        $("#livePrompt").textContent=lobby ? (isHost?`Nhập mã phòng ${code}`:"Chờ thầy cô bắt đầu. Hãy giữ trang này mở.") :
+        if (finished) {
+          clearInterval(clock);
+          if (!isHost) remember(code,null);
+        }
+        $("#livePrompt").textContent=lobby ? (isHost?`Nhập mã phòng ${code}`:"Chờ thầy cô bắt đầu. Nếu tải lại trang, hãy nhập lại mã phòng trong thẻ này để giữ số báo danh.") :
           finished ? (isHost ? s.rows.filter(r=>r.place===1).map(r=>"SBD "+seat(r.seat)+" · "+r.nickname).join("  /  ") || "Phòng đã đóng" : `Hạng ${me.place}/${s.count} · ${me.total} điểm`) :
           prompt || "Đặt tay lên bàn phím…";
         if(state==="typing" && !isHost && !me.done) {
@@ -151,7 +248,7 @@ Khi gõ văn bản tiếng Việt, em hãy chú ý dấu thanh, khoảng cách v
         lobby?`${s.count} thí sinh đã vào phòng`:`Hạng ${me.place}/${s.count} · Tổng ${me.total} điểm`;
       const table=$("#scoreTable");
       if (isHost) {
-        const markup=s.count?scoreTable(s):"<p>Chưa có thí sinh. Học sinh chọn Thi trực tiếp trong tài khoản rồi nhập mã phòng.</p>";
+        const markup=s.count?scoreTable(s):"<p>Chưa có thí sinh. Trên trang chủ, chọn “Tham gia thi đấu trực tiếp”, nhập mã phòng rồi điền họ và tên.</p>";
         if (markup!==key) {table.innerHTML=key=markup;}
         const actions=$("#raceActions");
         const html=(review||lobby) ? `${s.round<s.rounds ? `<button id="liveNext" class="primary" ${s.count?"":"disabled"}>${lobby?"Bắt đầu":"Câu tiếp theo"}</button>` : ""}
@@ -180,7 +277,7 @@ Khi gõ văn bản tiếng Việt, em hãy chú ý dấu thanh, khoảng cách v
       clearTimeout(timer); pending=true;
       const text=box.value.normalize("NFC");
       const op=action || (!isHost && state==="typing" && dirty && text!==lastSent ? "type":"view");
-      const data={code,round};
+      const data={code,round,ticket};
       if (op==="type" || op==="submit") data.answer=text;
       let delay=1800;
       try {
@@ -207,5 +304,6 @@ Khi gõ văn bản tiếng Việt, em hãy chú ý dấu thanh, khoảng cách v
     if(initial) draw(initial);
     if(state!=="finished") {clock=setInterval(updateClock,200);poll();}
   }
-  return {host,join,stop};
+  const entry = (style = "primary") => online ? `<a href="#live" class="btn ${style} live-entry">${icon("cup")}Tham gia thi đấu trực tiếp</a>` : "";
+  return {host,join,stop,entry};
 })();

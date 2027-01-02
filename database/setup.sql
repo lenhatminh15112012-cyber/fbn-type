@@ -910,13 +910,17 @@ create table mb.live_rooms(
 );
 create index live_host on mb.live_rooms(created_by,created desc);
 create table mb.live_seats(
- room text references mb.live_rooms on delete cascade, student text references mb.students on delete cascade,
- seat int not null, primary key(room,student), unique(room,seat)
+ room text references mb.live_rooms on delete cascade, participant text, seat int not null,
+ guest_name text check(length(guest_name) between 1 and 100),
+ -- Existing account seats keep their roster foreign key. Guests exist only in this room.
+ student text generated always as (case when guest_name is null then participant end) stored
+  references mb.students on delete cascade,
+ primary key(room,participant), unique(room,seat)
 );
 create table mb.live_scores(
- room text, student text, round_no int, hits int not null, typed int not null, ms int not null,
- points int not null, done boolean not null, primary key(room,student,round_no),
- foreign key(room,student) references mb.live_seats on delete cascade
+ room text, participant text, round_no int, hits int not null, typed int not null, ms int not null,
+ points int not null, done boolean not null, primary key(room,participant,round_no),
+ foreign key(room,participant) references mb.live_seats on delete cascade
 );
 alter table mb.live_rooms enable row level security;
 alter table mb.live_seats enable row level security;
@@ -928,8 +932,10 @@ language plpgsql security definer set search_path='' as $$
 declare caller uuid:=auth.uid(); manager boolean; sid text; r mb.live_rooms; questions text[];
  duration int; n int; elapsed bigint; target text; answer text; hits int; amount int; pts int;
  tick timestamptz; state text; standings jsonb; everyone boolean; myseat int; viewed text;
+ guest_name text;
 begin
  if data is null or octet_length(data::text)>35000 then raise exception 'Dữ liệu quá dài.'; end if;
+ if op is null or host is null then raise exception 'Yêu cầu không hợp lệ.'; end if;
  if host then
   select is_owner or delegated_admin into manager from mb.teachers where id=caller and enabled for share;
   if not found then raise exception 'Tài khoản chưa được cấp quyền tổ chức thi.'; end if;
@@ -953,9 +959,21 @@ begin
   end if;
   if op not in ('view','next','finish') then raise exception 'Yêu cầu không hợp lệ.'; end if;
  else
-  select s.student into sid from mb.students s join mb.study_progress p using(student)
-   where p.ticket=(data->>'token')::uuid and p.expires>now() and s.active for share of s;
-  if not found or op not in ('join','view','type','submit') then raise exception 'Hãy đăng nhập học sinh lại.'; end if;
+  if op not in ('check','join','view','type','submit') then raise exception 'Yêu cầu không hợp lệ.'; end if;
+  if data->>'ticket' is not null then
+   -- A per-room secret, never a name or seat number, identifies a returning guest.
+   if (data->>'ticket') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$' then
+    raise exception 'Phiên dự thi không hợp lệ.';
+   end if;
+   sid:='guest:'||lower(data->>'ticket');
+  elsif data->>'token' is not null then
+   -- Preserve sessions opened by earlier versions of the student page.
+   select s.student into sid from mb.students s join mb.study_progress p using(student)
+    where p.ticket=(data->>'token')::uuid and p.expires>now() and s.active for share of s;
+   if not found then raise exception 'Hãy đăng nhập học sinh lại.'; end if;
+  elsif op<>'check' then
+   raise exception 'Thiếu phiên dự thi. Hãy nhập lại mã phòng.';
+  end if;
  end if;
  viewed:=upper(btrim(data->>'code'));
  if op in ('join','next','finish') then
@@ -963,14 +981,34 @@ begin
  else
   select * into r from mb.live_rooms where code=viewed for share;
  end if;
- if not found or (host and not manager and r.created_by<>caller) then raise exception 'Không tìm thấy phòng thi trực tiếp.'; end if;
+ if not found or (host and not manager and r.created_by<>caller) then
+  if host then raise exception 'Không tìm thấy phòng thi trực tiếp.'; end if;
+  raise exception 'Mã phòng thi không hợp lệ. Em hãy nhập lại mã.';
+ end if;
  if not host then
-  select seat into myseat from mb.live_seats where room=r.code and student=sid;
-  if not found then
-   if op<>'join' or r.round_no<>0 or r.finished then raise exception 'Phòng đã ngừng nhận thí sinh.'; end if;
+  select seat into myseat from mb.live_seats where room=r.code and participant=sid;
+  if op in ('check','join') then
+   if r.finished then raise exception 'Phòng thi đã kết thúc và không còn hoạt động.'; end if;
+   if myseat is null then
+    if r.round_no<>0 then raise exception 'Cuộc thi đã bắt đầu. Phòng đã ngừng nhận thí sinh mới.'; end if;
+    if exists(select from mb.live_seats where room=r.code and seat=200) then
+     raise exception 'Phòng đã đủ 200 thí sinh.';
+    end if;
+   end if;
+   if op='check' then
+    return jsonb_build_object('title',r.title,'resume',myseat is not null);
+   end if;
+  end if;
+  if myseat is null then
+   if op<>'join' then raise exception 'Phiên dự thi không hợp lệ. Hãy nhập lại mã phòng.'; end if;
+   if data->>'ticket' is not null then
+    guest_name:=normalize(btrim(regexp_replace(data->>'fullname','[[:space:]]+',' ','g')),NFC);
+    if (jsonb_typeof(data->'fullname')='string' and length(guest_name) between 1 and 100) is not true then
+     raise exception 'Em hãy nhập họ và tên (tối đa 100 ký tự).';
+    end if;
+   end if;
    select coalesce(max(seat),0)+1 into myseat from mb.live_seats where room=r.code;
-   if myseat>200 then raise exception 'Phòng đã đủ 200 thí sinh.'; end if;
-   insert into mb.live_seats values(r.code,sid,myseat);
+   insert into mb.live_seats(room,participant,seat,guest_name) values(r.code,sid,myseat,guest_name);
   end if;
  end if;
  tick:=clock_timestamp();
@@ -986,11 +1024,11 @@ begin
   pts:=coalesce(floor(1000.0*hits*hits/length(target)/nullif(amount,0)),0)::int;
   if answer=target then pts:=pts+floor(200.0*(1-elapsed/(1000.0*r.seconds)))::int; end if;
   insert into mb.live_scores as old values(r.code,sid,r.round_no,hits,amount,elapsed,pts,op='submit' or answer=target)
-   on conflict(room,student,round_no) do update set hits=excluded.hits,typed=excluded.typed,ms=excluded.ms,
+   on conflict(room,participant,round_no) do update set hits=excluded.hits,typed=excluded.typed,ms=excluded.ms,
     points=excluded.points,done=excluded.done where not old.done and old.ms<=excluded.ms;
  end if;
  select count(*),coalesce(bool_and(coalesce(b.done,false)),false) into n,everyone from mb.live_seats a
-  left join mb.live_scores b on b.room=a.room and b.student=a.student and b.round_no=r.round_no where a.room=r.code;
+  left join mb.live_scores b on b.room=a.room and b.participant=a.participant and b.round_no=r.round_no where a.room=r.code;
  state:=case when r.finished then 'finished' when r.round_no=0 then 'lobby'
    when elapsed<0 then 'countdown' when elapsed>=r.seconds*1000 or everyone then 'review' else 'typing' end;
  if op in ('next','finish') then
@@ -1006,14 +1044,14 @@ begin
   return '{}'::jsonb;
  end if;
  with scores as (
-  select a.seat, case when host then split_part(btrim(s.fullname),' ',-1) end as nickname,
+  select a.seat, case when host then split_part(btrim(coalesce(a.guest_name,s.fullname)),' ',-1) end as nickname,
    coalesce(sum(b.points),0) as total, coalesce(sum(b.hits),0) as correct,
    max(b.points) filter(where b.round_no=r.round_no) as points,
    max(b.ms) filter(where b.round_no=r.round_no) as ms,
    max(round(100.0*b.hits/greatest(b.typed,1),1)) filter(where b.round_no=r.round_no) as accuracy,
    coalesce(bool_or(b.done) filter(where b.round_no=r.round_no),false) as done
-  from mb.live_seats a join mb.students s using(student) left join mb.live_scores b using(room,student)
-  where a.room=r.code group by a.seat,s.fullname
+  from mb.live_seats a left join mb.students s using(student) left join mb.live_scores b using(room,participant)
+  where a.room=r.code group by a.seat,a.guest_name,s.fullname
  ), ranked as (select *,rank() over(order by total desc,correct desc) as place from scores)
  select coalesce(jsonb_agg(to_jsonb(z) order by place,seat),'[]') into standings from ranked z where host or seat=myseat;
  return jsonb_build_object('title',r.title,'code',r.code,'state',state,'round',r.round_no,'rounds',cardinality(r.prompts),

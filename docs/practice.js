@@ -342,6 +342,7 @@ const practice = (() => {
       );
     render(
       heading +
+        (timed && online ? `<div class="live-shortcut">${live.entry()}</div>` : "") +
         `<section class="sheet trainer">
    <div class="stats row">${metric("time", "Thời gian", "remaining", "00:00")}${metric("gauge", "Tốc độ", "speed", "0 WPM")}${metric("target", "Chính xác", "accuracy", "100%")}${metric("miss", "Lỗi", "mistakes", 0)}
    <div class="tools row" ${trial ? "hidden" : ""}><button id="toggleKeys" aria-label="Bàn phím ảo" title="Ẩn hoặc hiện bàn phím">${icon("keys")}</button><button id="focusMode" aria-label="Chế độ tập trung" title="Chế độ tập trung">${icon("focus")}</button></div></div>
