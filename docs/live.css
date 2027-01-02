@@ -1,0 +1,69 @@
+.practice-modes {
+  display:flex; justify-content:center; flex-wrap:wrap; gap:9px; margin:0 auto 20px;
+}
+.practice-modes a,.live-entry {
+  display:flex; align-items:center; justify-content:center; gap:8px;
+  background:#fff; color:#2648b7; border:1px solid #ccd8fa; border-radius:14px;
+  padding:11px 18px; font-size:15px; font-weight:700;
+}
+.practice-modes a:hover,.live-entry:hover {background:#e6edff;border-color:#849fea}
+.live-entry {background:#e9f6ff; color:#124e91}
+.live-menu,.live-create {max-width:850px; margin:auto}
+.live-menu .sheet {padding:25px}
+.live-menu h2 {font-size:21px}
+.live-menu .grow,.live-create {min-width:0;overflow-wrap:anywhere}
+.live-create h1 {font-size:26px}
+#liveBoard {
+  --accent:#224cd9;
+  background:white; color:#132345; border-radius:26px; padding:clamp(16px,3vw,42px);
+  box-shadow:0 8px 38px #192c6414; min-width:0; overflow-wrap:anywhere;
+  font-variant-numeric:tabular-nums;
+}
+#liveBoard.projector {--accent:#62ebdc;background:#0a1937;color:#f7faff}
+#liveBoard:fullscreen {overflow:auto; width:100vw; height:100vh; border-radius:0}
+#liveBoard .grow {min-width:0;flex-basis:220px}
+#liveBoard h1 {font-size:clamp(24px,2.5vw,42px);margin:5px 0}
+#liveBoard h2 {font-size:clamp(18px,1.55vw,28px)}
+#liveBoard .light {color:#172851}
+.live-tag,#livePhase {color:var(--accent);font-weight:700;letter-spacing:.04em}
+.race-question {display:flex;align-items:center;gap:clamp(14px,2.5vw,38px);margin:24px 0;padding:clamp(16px,2vw,32px);background:#edf3ff;border-radius:20px}
+.projector .race-question {background:#122f60}
+#raceClock {
+  display:grid;place-items:center;flex:none;width:clamp(87px,10vw,168px);aspect-ratio:1;
+  border-radius:50%;font-size:clamp(26px,3.4vw,60px);font-weight:800;
+  background:radial-gradient(closest-side,#102754 88%,transparent 90%),conic-gradient(#5de8db var(--time,360deg),#334e84 0);
+  color:white;
+}
+#livePrompt {font-size:clamp(19px,1.85vw,35px);font-weight:600;white-space:pre-wrap;line-height:1.48;margin-top:8px}
+#livePrompt .hit {color:#05725a}
+#livePrompt .missed {color:#a21a42;background:#ffd7e5;text-decoration:underline}
+#liveText {font-size:21px;line-height:1.55;margin-bottom:16px}
+#liveAlert {color:#bb2945;font-weight:bold;margin:12px 0}
+.projector #liveAlert {color:#ffbc99}
+#scoreTable {overflow:auto;margin:15px 0;max-height:52vh}
+#scoreTable table {width:100%;min-width:670px;font-size:clamp(16px,1.28vw,26px);border-spacing:0 4px}
+#scoreTable th,#scoreTable td {border:none;background:#17305c;color:white;padding:10px 14px;text-align:right}
+#scoreTable th {background:#0a1937;color:#b7cef3;position:sticky;top:0;font-size:.89em}
+#scoreTable :is(th,td):nth-child(3) {text-align:left}
+#scoreTable td:first-child {border-radius:9px 0 0 9px}
+#scoreTable td:last-child {border-radius:0 9px 9px 0;color:#64eee0}
+#scoreTable tbody tr:first-child td {background:#205bb1;color:#fff}
+#liveFoot {opacity:.8;font-size:14px;margin-top:15px}
+@media(max-width:800px){
+  .practice-modes {gap:5px;margin-bottom:12px}
+  .practice-modes a {font-size:13px;padding:9px;gap:4px}
+  .practice-modes svg {display:none}
+  .opening nav.row,.public-practice nav.row {height:auto;flex-wrap:wrap;padding:10px 0;gap:5px}
+  .opening nav .btn,.public-practice nav .btn {padding:8px;font-size:13px}
+  .opening nav .brand,.public-practice nav .brand {font-size:18px}
+  .opening nav .brand img,.public-practice nav .brand img {width:30px;height:30px}
+  .opening nav #role svg,.public-practice nav #role svg {display:none}
+  .race-question {align-items:flex-start;flex-direction:column}
+  #raceClock {width:64px;font-size:20px}
+}
+@media(max-width:470px){
+  .opening nav.row,.public-practice nav.row {justify-content:center}
+  .opening nav .brand,.public-practice nav .brand {width:100%;justify-content:center}
+  .opening nav .grow,.public-practice nav .grow {display:none}
+  .practice-modes a {font-size:12px;padding:7px}
+}

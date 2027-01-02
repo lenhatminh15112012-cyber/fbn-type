@@ -406,7 +406,7 @@ const practice = (() => {
        <section class="coach"><h2>${icon("target")} ${esc(advice.topic)}</h2><p>${esc(advice.tip)}</p>
        <a id="suggestion" href="#lesson-${advice.lesson}">Ôn bài ${number(advice.lesson)} · ${esc(lessons[advice.lesson - 1][0])} ${icon("arrow")}</a></section>
        ${signedStudent ? `<small id="syncNotice" role="status">${esc(signedStudent.notice)}</small>` : `<a class="guest" href="#student">Đăng nhập để lưu các lượt sau theo mã HS</a>`}
-       <div class="row wrap"><button class="light grow" id="retry">${icon("reset")}Luyện lại</button><a class="btn primary grow" href="${next}">${id && id < 30 ? "Bài tiếp theo" : "Hành trình"} ${icon("arrow")}</a></div><a href="#progress">Xem tiến bộ</a>${!id ? '<button id="free">Đổi bài và thời gian</button>' : ""}</section>`);
+       <div class="row wrap"><button class="light grow" id="retry">${icon("reset")}Luyện lại</button><a class="btn primary grow" href="${next}">${id && id < 30 ? "Bài tiếp theo" : "Hành trình"} ${icon("arrow")}</a></div>${signedStudent || demo ? '<a href="#progress">Xem tiến bộ</a>' : ""}${!id ? '<button id="free">Đổi bài và thời gian</button>' : ""}</section>`);
       $("#retry").onclick = () => exercise(id);
       if (id === advice.lesson)
         $("#suggestion").onclick = (e) => {

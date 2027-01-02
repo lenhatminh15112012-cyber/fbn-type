@@ -166,7 +166,7 @@ notify pgrst,'reload schema';
 
 -- Danh sách học sinh do quản trị viên quản lý. Không lấy dữ liệu tự khai từ các bài thi.
 create table mb.students (
- student text primary key check(student ~ '^[A-Z0-9_.-]{1,32}$'),
+ student text primary key check(student ~ '^FBN[0-9]{5}$'),
  fullname text not null check(length(fullname) between 1 and 100),
  class_name text not null check(length(class_name) between 1 and 24),
  active boolean not null default true,
@@ -214,6 +214,10 @@ begin
  return jsonb_build_object('local_id',storage_id);
 end $$;
 
+create table mb.legacy_ids (original text primary key, replacement text unique not null);
+alter table mb.legacy_ids enable row level security;
+revoke all on mb.legacy_ids from public,anon,authenticated;
+
 create function mb.roster(op text,data jsonb) returns jsonb
 language plpgsql security definer set search_path='' as $$
 declare manager boolean; row_data jsonb; sid text; pupil text; grade text; roster jsonb;
@@ -237,8 +241,8 @@ begin
    sid:=upper(btrim(row_data->>'student'));
    pupil:=normalize(btrim(regexp_replace(row_data->>'fullname','[[:space:]]+',' ','g')),NFC);
    grade:=upper(normalize(btrim(regexp_replace(row_data->>'class_name','[[:space:]]+',' ','g')),NFC));
-   if (sid ~ '^[A-Z0-9_.-]{1,32}$' and length(pupil) between 1 and 100 and length(grade) between 1 and 24) is not true then
-    raise exception 'Kiểm tra mã học sinh, họ tên và lớp.';
+   if (sid ~ '^FBN[0-9]{5}$' and length(pupil) between 1 and 100 and length(grade) between 1 and 24) is not true then
+    raise exception 'Kiểm tra mã FBN gồm 5 chữ số, họ tên và lớp.';
    end if;
    if op='add' then
     insert into mb.students(student,fullname,class_name) values(sid,pupil,grade);
@@ -255,7 +259,8 @@ begin
   raise exception 'Yêu cầu không hợp lệ.';
  end if;
  select coalesce(jsonb_agg(to_jsonb(r) order by class_name,student),'[]'::jsonb) into roster
- from (select student,fullname,class_name,active,last_login,logins from mb.students) r;
+ from (select student,fullname,class_name,active,last_login,logins,
+  exists(select from mb.legacy_ids where replacement=student) as changed_code from mb.students) r;
  return roster;
 exception when unique_violation then
  raise exception 'Mã % bị trùng. Chưa thêm dòng nào.',sid;
@@ -516,7 +521,11 @@ grant execute on function public.mb_arena(text,jsonb) to anon;
 grant execute on function public.mb_cup_admin(text,jsonb) to authenticated;
 notify pgrst,'reload schema';
 
--- Login requires a matching name, class and FBN. Keep existing student IDs.
+-- Throttle failed code lookups per network. Store only short-lived hashed buckets.
+create table mb.code_attempts (source bytea primary key, since_time timestamptz not null, failures int not null);
+alter table mb.code_attempts enable row level security;
+revoke all on mb.code_attempts from public,anon,authenticated;
+
 create table mb.study_progress(
  student text primary key references mb.students(student) on delete cascade,
  ticket uuid unique, expires timestamptz,
@@ -679,34 +688,45 @@ create function mb.study(op text,data jsonb) returns jsonb
 language plpgsql security definer set search_path='' as $$
 declare sid text; pupil text; grade text; s mb.students; rec mb.study_progress; arena_ticket uuid; instructor uuid;
  b jsonb; r jsonb; merged jsonb; token uuid;
+ hdr jsonb; bucket bytea;
 begin
  if data is null or octet_length(data::text)>25000 then raise exception 'Dữ liệu không hợp lệ.'; end if;
  if op in ('register','login') then
   sid:=upper(btrim(data->>'student'));
-  if sid is null or sid !~ '^[A-Z0-9_.-]{1,32}$' then raise exception 'Mã học sinh không hợp lệ.'; end if;
-  pupil:=normalize(btrim(regexp_replace(data->>'fullname','[[:space:]]+',' ','g')),NFC);
-  if (length(pupil) between 1 and 100) is not true then raise exception 'Hãy nhập họ và tên đã đăng ký.'; end if;
-  grade:=upper(normalize(btrim(regexp_replace(data->>'class_name','[[:space:]]+',' ','g')),NFC));
+  if (sid ~ '^FBN[0-9]{5}$') is not true then raise exception 'Nhập FBN và đúng 5 chữ số, ví dụ FBN01234.'; end if;
+  hdr:=nullif(current_setting('request.headers',true),'')::jsonb;
+  bucket:=sha256(convert_to(coalesce(hdr->>'cf-connecting-ip',split_part(hdr->>'x-forwarded-for',',',1),'local'),'UTF8'));
+  delete from mb.code_attempts where since_time < now()-interval '1 minute';
+  if exists(select from mb.code_attempts where source=bucket and failures>=15) then
+   return jsonb_build_object('error','Đã thử sai nhiều lần. Vui lòng chờ một phút rồi thử lại.');
+  end if;
   if op='register' then
-   if sid !~ '^FBN[0-9]+$' then raise exception 'Mã FBN gồm FBN và các chữ số, ví dụ FBN2000.'; end if;
+   pupil:=normalize(btrim(regexp_replace(data->>'fullname','[[:space:]]+',' ','g')),NFC);
+   grade:=upper(normalize(btrim(regexp_replace(data->>'class_name','[[:space:]]+',' ','g')),NFC));
    if (length(pupil) between 1 and 100 and length(grade) between 1 and 24) is not true then
     raise exception 'Kiểm tra lại họ tên và lớp.';
    end if;
    insert into mb.students(student,fullname,class_name) values(sid,pupil,grade) on conflict(student) do nothing;
-   if not found then raise exception 'Mã HS đã được đăng ký. Hãy chọn Đăng nhập hoặc liên hệ giáo viên.'; end if;
+   if not found then
+    insert into mb.code_attempts values(bucket,now(),1) on conflict(source) do update set failures=mb.code_attempts.failures+1;
+    return jsonb_build_object('error','Mã HS đã được đăng ký. Hãy chọn Đăng nhập hoặc liên hệ giáo viên.');
+   end if;
   end if;
-  update mb.students set last_login=clock_timestamp(),logins=logins+1 where student=sid and active and lower(fullname)=lower(pupil) and class_name=grade returning * into s;
-  if not found then raise exception 'Họ tên, lớp hoặc mã FBN chưa khớp, hoặc tài khoản đã bị khóa.'; end if;
+  update mb.students set last_login=clock_timestamp(),logins=logins+1 where student=sid and active returning * into s;
+  if not found then
+   insert into mb.code_attempts values(bucket,now(),1) on conflict(source) do update set failures=mb.code_attempts.failures+1;
+   return jsonb_build_object('error','Mã HS chưa đúng hoặc tài khoản đã bị khóa.');
+  end if;
   insert into mb.study_progress(student,ticket,expires) values(sid,gen_random_uuid(),now()+interval '8 hours')
    on conflict(student) do update set ticket=excluded.ticket,expires=excluded.expires returning * into rec;
-  return jsonb_build_object('local_id',s.local_id,'study_token',rec.ticket,'best',rec.best,'recent',rec.recent,'tasks',mb.my_lessons(s));
+  return jsonb_build_object('fullname',s.fullname,'class_name',s.class_name,'local_id',s.local_id,'study_token',rec.ticket,'best',rec.best,'recent',rec.recent,'tasks',mb.my_lessons(s));
  end if;
  token:=(data->>'token')::uuid;
  select x.* into s from mb.students x join mb.study_progress p using(student)
   where p.ticket=token and p.expires>now() and x.active for share of x;
- if not found then raise exception 'Phiên học đã hết. Hãy đăng nhập lại bằng họ tên, lớp và mã FBN.'; end if;
+ if not found then raise exception 'Phiên học đã hết. Hãy đăng nhập lại bằng mã FBN.'; end if;
  select * into rec from mb.study_progress where student=s.student and ticket=token for update;
- if not found then raise exception 'Hãy đăng nhập lại bằng họ tên, lớp và mã FBN.'; end if;
+ if not found then raise exception 'Hãy đăng nhập lại bằng mã FBN.'; end if;
  if op in ('connections','join_teacher','leave_teacher') then
   if op='join_teacher' then
    select id into instructor from mb.teachers where enabled and not is_owner and not delegated_admin
@@ -881,5 +901,132 @@ create function public.mb_teacher_team(op text,data jsonb) returns jsonb
 language sql security invoker set search_path='' as $$select mb.teacher_team(op,data)$$;
 revoke all on function mb.teacher_team(text,jsonb),public.mb_teacher_team(text,jsonb) from public,anon,authenticated;
 grant execute on function mb.teacher_team(text,jsonb),public.mb_teacher_team(text,jsonb) to authenticated;
+-- Synchronized speed rounds. A room code is separate from every student's login.
+create table mb.live_rooms(
+ code text primary key default upper(left(replace(gen_random_uuid()::text,'-',''),7)),
+ created_by uuid not null, created timestamptz not null default now(),
+ title text not null, prompts text[] not null, seconds int not null,
+ round_no int not null default 0, starts timestamptz, finished boolean not null default false
+);
+create index live_host on mb.live_rooms(created_by,created desc);
+create table mb.live_seats(
+ room text references mb.live_rooms on delete cascade, student text references mb.students on delete cascade,
+ seat int not null, primary key(room,student), unique(room,seat)
+);
+create table mb.live_scores(
+ room text, student text, round_no int, hits int not null, typed int not null, ms int not null,
+ points int not null, done boolean not null, primary key(room,student,round_no),
+ foreign key(room,student) references mb.live_seats on delete cascade
+);
+alter table mb.live_rooms enable row level security;
+alter table mb.live_seats enable row level security;
+alter table mb.live_scores enable row level security;
+revoke all on mb.live_rooms,mb.live_seats,mb.live_scores from public,anon,authenticated;
+
+create function mb.live(op text,data jsonb,host boolean) returns jsonb
+language plpgsql security definer set search_path='' as $$
+declare caller uuid:=auth.uid(); manager boolean; sid text; r mb.live_rooms; questions text[];
+ duration int; n int; elapsed bigint; target text; answer text; hits int; amount int; pts int;
+ tick timestamptz; state text; standings jsonb; everyone boolean; myseat int; viewed text;
+begin
+ if data is null or octet_length(data::text)>35000 then raise exception 'Dữ liệu quá dài.'; end if;
+ if host then
+  select is_owner or delegated_admin into manager from mb.teachers where id=caller and enabled for share;
+  if not found then raise exception 'Tài khoản chưa được cấp quyền tổ chức thi.'; end if;
+  if op='list' then
+   return (select coalesce(jsonb_agg(to_jsonb(l) order by created desc),'[]') from (
+    select code,title,round_no,cardinality(prompts) as rounds,finished,created from mb.live_rooms
+     where manager or created_by=caller order by finished,created desc limit 100) l);
+  end if;
+  if op='create' then
+   duration:=(data->>'seconds')::int;
+   select array_agg(normalize(btrim(v),NFC) order by ord) into questions
+    from jsonb_array_elements_text(data->'prompts') with ordinality as q(v,ord);
+   if (length(btrim(data->>'title')) between 1 and 80 and duration between 15 and 300
+       and cardinality(questions) between 1 and 10) is not true
+       or exists(select from unnest(questions) v where v is null or length(v) not between 1 and 600) then
+    raise exception 'Cần tiêu đề, 1–10 câu (tối đa 600 ký tự mỗi câu) và 15–300 giây mỗi câu.';
+   end if;
+   insert into mb.live_rooms(created_by,title,seconds,prompts)
+    values(caller,btrim(data->>'title'),duration,questions) returning * into r;
+   return jsonb_build_object('code',r.code);
+  end if;
+  if op not in ('view','next','finish') then raise exception 'Yêu cầu không hợp lệ.'; end if;
+ else
+  select s.student into sid from mb.students s join mb.study_progress p using(student)
+   where p.ticket=(data->>'token')::uuid and p.expires>now() and s.active for share of s;
+  if not found or op not in ('join','view','type','submit') then raise exception 'Hãy đăng nhập học sinh lại.'; end if;
+ end if;
+ viewed:=upper(btrim(data->>'code'));
+ if op in ('join','next','finish') then
+  select * into r from mb.live_rooms where code=viewed for update;
+ else
+  select * into r from mb.live_rooms where code=viewed for share;
+ end if;
+ if not found or (host and not manager and r.created_by<>caller) then raise exception 'Không tìm thấy phòng thi trực tiếp.'; end if;
+ if not host then
+  select seat into myseat from mb.live_seats where room=r.code and student=sid;
+  if not found then
+   if op<>'join' or r.round_no<>0 or r.finished then raise exception 'Phòng đã ngừng nhận thí sinh.'; end if;
+   select coalesce(max(seat),0)+1 into myseat from mb.live_seats where room=r.code;
+   if myseat>200 then raise exception 'Phòng đã đủ 200 thí sinh.'; end if;
+   insert into mb.live_seats values(r.code,sid,myseat);
+  end if;
+ end if;
+ tick:=clock_timestamp();
+ elapsed:=floor(extract(epoch from tick-r.starts)*1000)::bigint;
+ target:=r.prompts[r.round_no];
+ if op in ('type','submit') and not r.finished and r.round_no=(data->>'round')::int
+     and elapsed between 0 and 1000*r.seconds then
+  answer:=normalize(coalesce(data->>'answer',''),NFC);
+  amount:=length(answer);
+  if amount>1200 then raise exception 'Bài gõ quá dài.'; end if;
+  select count(*) into hits from generate_series(1,least(amount,length(target))) i
+   where substr(target,i,1)=substr(answer,i,1);
+  pts:=coalesce(floor(1000.0*hits*hits/length(target)/nullif(amount,0)),0)::int;
+  if answer=target then pts:=pts+floor(200.0*(1-elapsed/(1000.0*r.seconds)))::int; end if;
+  insert into mb.live_scores as old values(r.code,sid,r.round_no,hits,amount,elapsed,pts,op='submit' or answer=target)
+   on conflict(room,student,round_no) do update set hits=excluded.hits,typed=excluded.typed,ms=excluded.ms,
+    points=excluded.points,done=excluded.done where not old.done and old.ms<=excluded.ms;
+ end if;
+ select count(*),coalesce(bool_and(coalesce(b.done,false)),false) into n,everyone from mb.live_seats a
+  left join mb.live_scores b on b.room=a.room and b.student=a.student and b.round_no=r.round_no where a.room=r.code;
+ state:=case when r.finished then 'finished' when r.round_no=0 then 'lobby'
+   when elapsed<0 then 'countdown' when elapsed>=r.seconds*1000 or everyone then 'review' else 'typing' end;
+ if op in ('next','finish') then
+  if (data->>'round')::int is distinct from r.round_no or state not in ('lobby','review') then
+   raise exception 'Hãy chờ câu hiện tại kết thúc và kiểm tra lại bảng điểm.';
+  end if;
+  if op='next' then
+   if n=0 or r.round_no>=cardinality(r.prompts) then raise exception 'Cần có thí sinh và câu tiếp theo.'; end if;
+   update mb.live_rooms set round_no=round_no+1,starts=clock_timestamp()+interval '5 seconds' where code=r.code;
+  else
+   update mb.live_rooms set finished=true where code=r.code;
+  end if;
+  return '{}'::jsonb;
+ end if;
+ with scores as (
+  select a.seat, case when host then split_part(btrim(s.fullname),' ',-1) end as nickname,
+   coalesce(sum(b.points),0) as total, coalesce(sum(b.hits),0) as correct,
+   max(b.points) filter(where b.round_no=r.round_no) as points,
+   max(b.ms) filter(where b.round_no=r.round_no) as ms,
+   max(round(100.0*b.hits/greatest(b.typed,1),1)) filter(where b.round_no=r.round_no) as accuracy,
+   coalesce(bool_or(b.done) filter(where b.round_no=r.round_no),false) as done
+  from mb.live_seats a join mb.students s using(student) left join mb.live_scores b using(room,student)
+  where a.room=r.code group by a.seat,s.fullname
+ ), ranked as (select *,rank() over(order by total desc,correct desc) as place from scores)
+ select coalesce(jsonb_agg(to_jsonb(z) order by place,seat),'[]') into standings from ranked z where host or seat=myseat;
+ return jsonb_build_object('title',r.title,'code',r.code,'state',state,'round',r.round_no,'rounds',cardinality(r.prompts),
+ 'seconds',r.seconds,'elapsed',elapsed,'prompt',case when state in ('typing','review') then target end,
+ 'count',n,'seat',myseat,'rows',standings);
+end $$;
+create function public.mb_live_host(op text,data jsonb) returns jsonb
+language sql security invoker set search_path='' as $$select mb.live(op,data,true)$$;
+create function public.mb_live_student(op text,data jsonb) returns jsonb
+language sql security invoker set search_path='' as $$select mb.live(op,data,false)$$;
+revoke all on function mb.live(text,jsonb,boolean),public.mb_live_host(text,jsonb),public.mb_live_student(text,jsonb) from public,anon,authenticated;
+grant execute on function mb.live(text,jsonb,boolean) to anon,authenticated;
+grant execute on function public.mb_live_host(text,jsonb) to authenticated;
+grant execute on function public.mb_live_student(text,jsonb) to anon;
 notify pgrst,'reload schema';
 commit;

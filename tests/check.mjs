@@ -21,11 +21,11 @@ const { code } = await admin("save", spec);
 await db.exec("set role anon");
 const room = () => q("mb_room($1)", [code]);
 assert.equal((await room()).passage, undefined);
-const start = (grade = "6A") => q("mb_start($1,'fbn01','Học Sinh',$2)", [code, grade]);
+const start = (grade = "6A") => q("mb_start($1,'fbn00001','Học Sinh',$2)", [code, grade]);
 await assert.rejects(start("8B"), /chưa khớp/);
 await assert.rejects(start(), /chưa khớp/);
 await q("mb_study('register',$1)", [
-  JSON.stringify({ student: "fbn01", fullname: "Học Sinh", class_name: "6a" }),
+  JSON.stringify({ student: "fbn00001", fullname: "Học Sinh", class_name: "6a" }),
 ]);
 const attempt = await start();
 await assert.rejects(start(), /đã có lượt/);
@@ -36,10 +36,10 @@ assert.equal(result.correct, result.total - 1);
 assert.deepEqual(await submit(""), result);
 await db.exec("set role authenticated");
 assert.equal((await admin("list"))[0].done, 1);
-assert.equal((await admin("results", { code }))[0].student, "FBN01");
+assert.equal((await admin("results", { code }))[0].student, "FBN00001");
 await assert.rejects(admin("save", { code, revision: 1, ...spec }), /bản sao/);
 const first = (await admin("results", { code }))[0];
-await admin("reset", { code, student: "FBN01", started: first.started });
+await admin("reset", { code, student: "FBN00001", started: first.started });
 await start();
 const second = (await admin("results", { code }))[0];
 assert.equal(second.history[0].result.correct, result.correct);
@@ -56,9 +56,9 @@ assert.equal((await admin("list"))[0].archived, true);
 await admin("archive", { code, revision: 3, archived: false });
 assert.equal((await admin("list"))[0].archived, false);
 console.log("OK: permissions, registration, limits, scoring, expiry, room lifecycle");
-await db.exec("reset role; delete from mb.students where student='FBN01'; set role anon");
+await db.exec("reset role; delete from mb.students where student='FBN00001'; set role anon");
 const roster = (op, data = {}) => q("public.mb_roster($1,$2)", [op, JSON.stringify(data)]);
-const enter = (sid = "001", pupil = "Minh Anh", grade = "6a1") =>
+const enter = (sid = "FBN00001", pupil = "Minh Anh", grade = "6a1") =>
   q("public.mb_student_login($1,$2,$3)", [sid, pupil, grade]);
 await assert.rejects(q("* from mb.students"), /permission denied/);
 await assert.rejects(roster("list"), /permission denied/);
@@ -66,42 +66,42 @@ await assert.rejects(enter(), /chưa khớp/);
 await db.exec("reset role; delete from mb.teachers; set role authenticated");
 await assert.rejects(roster("list"), /chưa được/);
 await db.exec("reset role; insert into mb.teachers values ('" + uid + "',true); set role authenticated");
-const student = { student: "001", fullname: "Minh Anh", class_name: "6A1" };
+const student = { student: "FBN00001", fullname: "Minh Anh", class_name: "6A1" };
 await roster("add", { rows: [student] });
-await assert.rejects(roster("add", { rows: [{ ...student, student: "002" }, student] }), /trùng/);
+await assert.rejects(roster("add", { rows: [{ ...student, student: "FBN00002" }, student] }), /trùng/);
 assert.equal((await roster("list")).length, 1);
 const exam = await admin("save", { ...spec, class_name: "6A1" });
-const roomStart = () => q("public.mb_start($1,'001','Minh Anh','6A1')", [exam.code]);
+const roomStart = () => q("public.mb_start($1,'FBN00001','Minh Anh','6A1')", [exam.code]);
 await db.exec("set role anon");
-await assert.rejects(enter("001", "Minh Ánh"), /chưa khớp/);
-await assert.rejects(enter("001", "Minh Anh", "6B"), /chưa khớp/);
+await assert.rejects(enter("FBN00001", "Minh Ánh"), /chưa khớp/);
+await assert.rejects(enter("FBN00001", "Minh Anh", "6B"), /chưa khớp/);
 const login = await enter();
 assert.deepEqual(Object.keys(login).sort(), ["arena_token", "local_id"]);
 await db.exec("set role authenticated");
 assert.equal((await roster("list"))[0].logins, 1);
-await roster("status", { student: "001", active: false });
+await roster("status", { student: "FBN00001", active: false });
 await db.exec("set role anon");
 await assert.rejects(enter(), /chưa khớp/);
 await assert.rejects(roomStart(), /chưa khớp/);
 await db.exec("set role authenticated");
-await roster("status", { student: "001", active: true });
+await roster("status", { student: "FBN00001", active: true });
 await roster("edit", { rows: [{ ...student, fullname: "Lan Anh" }] });
 await db.exec("set role anon");
 await assert.rejects(roomStart(), /chưa khớp/);
-assert.equal((await enter("001", "Lan Anh")).local_id, login.local_id);
-await q("public.mb_start($1,'001','Lan Anh','6A1')", [exam.code]);
+assert.equal((await enter("FBN00001", "Lan Anh")).local_id, login.local_id);
+await q("public.mb_start($1,'FBN00001','Lan Anh','6A1')", [exam.code]);
 console.log(
   "OK: roster isolation, teacher permissions, duplicate rollback, sign-in, edit, lock, linked exams",
 );
 await db.exec("set role anon");
 const study = (op, data) => q("public.mb_study($1,$2)", [op, JSON.stringify(data)]);
-const sid = { student: "FBN0042" };
+const sid = { student: "FBN00042" };
 const who = { ...sid, fullname: "Vũ Minh", class_name: "6A" };
 await assert.rejects(q("* from mb.study_progress"), /permission denied/);
-await assert.rejects(study("login", sid), /nhập họ và tên/);
+assert.match((await study("login",sid)).error,/chưa đúng/);
 const student1 = await study("register", who);
 assert.ok(student1.study_token);
-await assert.rejects(study("register", { ...who, fullname: "Khác" }), /đã được/);
+assert.match((await study("register", { ...who, fullname: "Khác" })).error, /đã được/);
 const update = {
   token: student1.study_token,
   best: { 1: 3, 5: 2 },
@@ -123,14 +123,13 @@ assert.ok(!JSON.stringify(firstSync).includes("private text"));
 const secondSync = await study("sync", { ...update, best: { 1: 1, 2: 2, 3: 6 } });
 assert.deepEqual(secondSync.best, { 1: 3, 2: 2, 5: 2 });
 assert.equal(secondSync.recent.length, 1);
-await assert.rejects(study("login", sid), /nhập họ và tên/);
-await assert.rejects(study("login", { ...sid, fullname: "Vu Minh" }), /chưa khớp/);
-await assert.rejects(study("login", { ...who, class_name: "6B" }), /chưa khớp/);
-await assert.rejects(study("login", { ...sid, fullname: who.fullname }), /chưa khớp/);
-await assert.rejects(study("register", { ...who, student: "QQ" }), /FBN/);
-const again = await study("login", { ...who, fullname: "  VŨ   minh ".normalize("NFD") });
-assert.equal(again.fullname, undefined);
-assert.equal(again.class_name, undefined);
+for (const student of ["FBN1234","FBN123456","FBN12ABC","01234"]) {
+ await assert.rejects(study("register",{...who,student}),/FBN/);
+ await assert.rejects(study("login",{student}),/FBN/);
+}
+const again = await study("login", {student:sid.student.toLowerCase()});
+assert.equal(again.fullname, who.fullname);
+assert.equal(again.class_name, who.class_name);
 assert.equal(again.arena_token, undefined);
 assert.deepEqual(again.best, secondSync.best);
 assert.equal(again.recent.length, 1);
@@ -139,10 +138,10 @@ await assert.rejects(study("verify", { token: again.study_token, ...who, fullnam
 assert.ok((await study("verify", { token: again.study_token, ...who })).arena_token);
 await study("logout", { token: again.study_token });
 await assert.rejects(study("sync", { ...update, token: again.study_token }), /Phiên học/);
-await db.exec("reset role; update mb.students set active=false where student='FBN0042'; set role anon");
-await assert.rejects(study("login", who), /bị khóa/);
+await db.exec("reset role; update mb.students set active=false where student='FBN00042'; set role anon");
+assert.match((await study("login",sid)).error,/bị khóa/);
 console.log(
-  "OK: self registration, name and student ID required, progress merge, rollback, verification, lock",
+  "OK: self registration, code-only login, progress merge, rollback, verification, lock",
 );
 const team = (op, data = {}) => q("public.mb_teacher_team($1,$2)", [op, JSON.stringify(data)]);
 await assert.rejects(team("list"), /permission denied/);
@@ -285,12 +284,12 @@ await assert.rejects(admin("results",{code:room2.code}),/Không tìm/);
 await assert.rejects(roster("status",{student:who.student,active:true}),/quản trị viên/);
 await assert.rejects(roster("add",{rows:[who]}),/quản trị viên/);
 await assert.rejects(roster("edit",{rows:[who]}),/quản trị viên/);
-const pupil={student:"FBN2000",fullname:"Bạn Thử",class_name:"8A"};
+const pupil={student:"FBN02000",fullname:"Bạn Thử",class_name:"8A"};
 const own=await admin("save",{...spec,class_name:"8A"});
 assert.equal((await admin("list"))[0].code,own.code);
 await db.exec("set role anon");
 const login2=await study("register",pupil), token=login2.study_token;
-await study("register",{...pupil,student:"FBN2001",fullname:"Chưa tham gia"});
+await study("register",{...pupil,student:"FBN02001",fullname:"Chưa tham gia"});
 const entrant=await q("mb_start($1,$2,$3,$4)",[own.code,pupil.student,pupil.fullname,pupil.class_name]);
 await q("mb_submit($1,$2)",[entrant.ticket,"abc"]);
 await asUser(newId);
@@ -306,7 +305,7 @@ assert.deepEqual(await study("join_teacher",{token,code:profile.join_code}),[pro
 await asUser(newId);
 assert.equal((await roster("list")).length,1);
 assert.ok(!JSON.stringify(await roster("list")).includes(pupil.student));
-await assert.rejects(q("mb_cup_admin('create',$1)",[JSON.stringify({title:"Test",students:["001",pupil.student],pools:1,passages:["a"],seconds:60})]),/Danh sách/);
+await assert.rejects(q("mb_cup_admin('create',$1)",[JSON.stringify({title:"Test",students:["FBN00001",pupil.student],pools:1,passages:["a"],seconds:60})]),/Danh sách/);
 const course=(await classroom("assign",{grade:"8A",lesson:1})).tasks[0];
 await assert.rejects(classroom("assign",{grade:"8A",lesson:1}),/đang có/);
 await asUser(otherId);
@@ -315,7 +314,7 @@ assert.notEqual(profile.join_code,peer.join_code);
 assert.deepEqual((await classroom("list")).students,[]);
 await assert.rejects(admin("toggle",{code:own.code,revision:1,active:false}),/Không tìm/);
 await db.exec("set role anon");
-const other=(await study("login",{...pupil,student:"FBN2001",fullname:"Chưa tham gia"})).study_token;
+const other=(await study("login",{...pupil,student:"FBN02001",fullname:"Chưa tham gia"})).study_token;
 assert.deepEqual(await study("tasks",{token:other}),[]);
 await study("join_teacher",{token:other,code:peer.join_code});
 await asUser(otherId);

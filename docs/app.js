@@ -98,13 +98,13 @@ $("#help").onclick = () =>
     : location.hash === "#student"
       ? popup(
           "Góc học sinh",
-          "<p>Đăng nhập bằng họ tên, lớp và mã FBN. Nếu nhà trường đã thêm em vào danh sách, em không cần đăng ký lại.</p><p>Mở Học sinh để xem bài được giao và đăng xuất khi học xong.</p>",
+          "<p>Đăng nhập bằng mã FBN. Nếu nhà trường đã thêm em vào danh sách, em không cần đăng ký lại.</p><p>Mở Học sinh để xem bài được giao và đăng xuất khi học xong.</p>",
         )
       : document.body.classList.contains("learning")
         ? practice.help()
         : popup(
             "Hướng dẫn",
-            `<p><b>1. Đăng nhập</b><br>Nhập họ tên, lớp và mã FBN của em.</p><p><b>2. Vào phòng</b><br>Dùng liên kết hoặc mã phòng giáo viên cung cấp. ${demo ? "Mã mẫu là <b>MUCBAY</b>. Chỉ dùng thông tin giả để thử." : ""}</p><p><b>3. Làm bài</b><br>Bật bộ gõ tiếng Việt. Gõ đúng từng vị trí, kể cả dấu cách và xuống dòng. Bấm Nộp bài hoặc chờ hết giờ. Mỗi mã HS có một lượt trong mỗi phòng.</p><p class="note">Giáo viên vào Góc giáo viên để tạo đề, chia sẻ phòng và xem kết quả.</p>`,
+            `<p><b>1. Đăng nhập</b><br>Nhập mã FBN của em.</p><p><b>2. Vào phòng</b><br>Dùng liên kết hoặc mã phòng giáo viên cung cấp. ${demo ? "Mã mẫu là <b>MUCBAY</b>. Chỉ dùng thông tin giả để thử." : ""}</p><p><b>3. Làm bài</b><br>Bật bộ gõ tiếng Việt. Gõ đúng từng vị trí, kể cả dấu cách và xuống dòng. Bấm Nộp bài hoặc chờ hết giờ. Mỗi mã HS có một lượt trong mỗi phòng.</p><p class="note">Giáo viên vào Góc giáo viên để tạo đề, chia sẻ phòng và xem kết quả.</p>`,
           );
 $("#status").className = online ? "online" : "";
 $("#status").textContent = demo
@@ -319,7 +319,7 @@ async function dashboard(items) {
   const all = items;
   items = all.filter((e) => !!e.archived === archivedView);
   render(`<section class="stack"><div class="row between wrap"><h1>${archivedView ? "Phòng đã lưu trữ" : admin ? "Quản trị Mực Bay" : "Góc giáo viên"}</h1>
- <div class="row actions wrap">${online ? `<button class="light" id="manageClass">${icon("map")}Học phần và tiến độ</button><button class="light" id="manageCups">${icon("cup")}Giải đấu</button>${admin ? `<button class="light" id="manageTeam">${icon("shield")}Quản lý tài khoản</button><button class="light" id="manageStudents">${icon("class")}Quản lý học sinh</button>` : ""}` : ""}<button class="light" id="archives">${archivedView ? "Về quản lý" : "Lưu trữ (" + all.filter((e) => e.archived).length + ")"}</button><button class="light" id="logout">Đăng xuất</button><button class="primary" id="new">${icon("plus")}Mở cuộc thi</button></div></div>
+ <div class="row actions wrap">${online ? `<button class="primary" id="liveHost">${icon("time")}Thi trực tiếp</button><button class="light" id="manageClass">${icon("map")}Học phần và tiến độ</button><button class="light" id="manageCups">${icon("cup")}Giải đấu</button>${admin ? `<button class="light" id="manageTeam">${icon("shield")}Quản lý tài khoản</button><button class="light" id="manageStudents">${icon("class")}Quản lý học sinh</button>` : ""}` : ""}<button class="light" id="archives">${archivedView ? "Về quản lý" : "Lưu trữ (" + all.filter((e) => e.archived).length + ")"}</button><button class="light" id="logout">Đăng xuất</button><button class="primary" id="new">${icon("plus")}Mở cuộc thi</button></div></div>
  ${admin ? "" : teacherCodeCard()}
  <div class="row between wrap"><p class="muted">Gửi liên kết hoặc mã phòng cho học sinh. Khi đóng phòng, những em đang thi vẫn có thể nộp bài.</p><button id="refreshExams" class="light">${icon("reset")}Làm mới</button></div>
  ${errBox}<div class="list">${
@@ -350,6 +350,7 @@ async function dashboard(items) {
   };
   $("#logout").onclick = teacherLogout;
   $("#refreshExams").onclick = () => dashboard().catch(showError);
+  if ($("#liveHost")) $("#liveHost").onclick = () => live.host().catch(showError);
   if ($("#manageClass")) $("#manageClass").onclick = () => classroom();
   if ($("#manageTeam")) $("#manageTeam").onclick = () => loadTeam().catch(showError);
   if ($("#manageCups")) $("#manageCups").onclick = () => arena.open(true);
@@ -559,15 +560,19 @@ function welcome(plain = false) {
   const intro = `<div class="intro">
     <img src="mascot.svg" class="welcome-mascot" alt="">
     <div><h1 id="welcomeTitle">Gõ thử cùng <span>Mực Bay</span></h1>
-    <p>Gõ lại câu mẫu để xem tốc độ và độ chính xác. Em chưa cần đăng ký.</p></div>
+    <p>Gõ theo mẫu để đo tốc độ và độ chính xác.</p></div>
   </div>`;
+  const modes = `<div class="practice-modes">
+    <a href="#home">${icon("gauge")}Luyện tốc độ</a>
+    <a href="#lessons">${icon("map")}30 bài gõ 10 ngón</a>
+    <a href="#lesson-1">${icon("hand")}Tập đặt tay</a></div>`;
   const tour = `<ol class="tour">
     <li><span>${icon("hand")}</span><div><h2>Gõ bằng 10 ngón</h2><p>Đặt hai ngón trỏ lên F và J. Ngón tay có chấm xanh sẽ chỉ phím tiếp theo.</p></div></li>
     <li><span>${icon("map")}</span><div><h2>Chinh phục 30 bài</h2><p>Luyện từ dấu thanh đến đoạn văn. Xem số sao và bài cần ôn sau mỗi lượt.</p></div></li>
     <li><span>${icon("cup")}</span><div><h2>Thi đấu cùng lớp</h2><p>Vào phòng thi của thầy cô hoặc tranh tài với các bạn qua từng vòng đấu.</p></div></li>
    </ol>`;
   practice.preview({
-    intro,
+    intro: intro + modes,
     tour,
     passage: plain ? sentence.normalize("NFD").replace(/\p{M}/gu, "") : sentence,
     switchLabel: plain ? "Gõ có dấu" : "Gõ không dấu",
@@ -580,7 +585,7 @@ function welcome(plain = false) {
         <p>Em gõ đúng <b>${r.correct}/${r.typed}</b> ký tự đã nhập trong ${r.elapsed} giây.${r.typed < r.total ? ` Câu mẫu có ${r.total} ký tự.` : ""}</p>
         <div class="metrics"><div><b>${r.wpm}</b>WPM</div><div><b>${r.accuracy}%</b>Chính xác</div><div><b>${r.typed - r.correct}</b>Lỗi</div></div>
         <section class="coach"><h2>${icon("target")} ${esc(advice.topic)}</h2><p>${esc(advice.tip)}</p></section>
-        <h2 class="pick-title">Bạn là giáo viên hay học sinh?</h2>
+        ${modes}<h2 class="pick-title">Đăng nhập để học cùng lớp</h2>
         <div class="role-choices">
           <a class="btn" href="#teacher">${icon("class")}Giáo viên<small>Mở cuộc thi, giao bài và xem tiến độ lớp</small></a>
           <a class="btn" href="#student">${icon("keys")}Học sinh<small>Luyện gõ, làm bài được giao và dự thi</small></a>
@@ -595,6 +600,7 @@ function welcome(plain = false) {
 }
 function route() {
   if (running) return;
+  live.stop();
   practice.stop();
   arena.stop();
   let page = location.hash.slice(1) || (linked ? "exam" : "welcome");
@@ -607,19 +613,24 @@ function route() {
   if (page === "register" && signedStudent) page = "student";
   adminView = page === "admin" || page === "teacher";
   if (adminView && signedStudent) arena.logout();
-  const gate = online && !signedStudent && !adminView;
-  const learning = !gate && !["exam", "admin", "teacher", "student", "arena", "welcome"].includes(page);
+  const guest = online && !signedStudent && !adminView;
+  const free = page === "home" || page === "lessons" || /^lesson-([1-9]|[12][0-9]|30)$/.test(page);
+  const gate = guest && !free;
+  const learning = !gate && !["exam", "admin", "teacher", "student", "arena", "live", "welcome"].includes(page);
   document.body.classList.toggle("learning", learning);
   document.body.classList.toggle("entrance", gate || adminView);
   const opening = gate && page === "welcome";
   document.body.classList.toggle("opening", opening);
-  $("#enterSchool").hidden = !opening;
+  $("#enterSchool").hidden = !guest || (!opening && !free);
+  $("#enterSchool").textContent = "Đăng nhập";
+  $('.tabs [href="#progress"]').hidden = guest;
+  document.body.classList.toggle("public-practice",guest && free);
   $(".tabs").hidden = gate || adminView;
-  $("#arenaLink").hidden = !online;
-  $("#studentLink").hidden = !online;
+  $("#arenaLink").hidden = !online || !signedStudent;
+  $("#studentLink").hidden = !online || !signedStudent;
   $("#studentLink").classList.toggle("connected", !!signedStudent);
   $("#studentLink").title = signedStudent ? "Góc học sinh · Đăng xuất" : "Đăng nhập học sinh";
-  $("#examLink").hidden = adminView || gate;
+  $("#examLink").hidden = adminView || gate || guest;
   $("#help").hidden = gate || adminView;
   for (const a of document.querySelectorAll(".tabs a,#examLink")) {
     const active = a.hash === "#" + (page.startsWith("lesson-") ? "lessons" : page);
@@ -628,8 +639,8 @@ function route() {
   }
   $("#status").textContent = learning
     ? signedStudent
-      ? "Mực Bay · Mã HS " + signedStudent.student
-      : "Bản dùng thử trên trình duyệt"
+      ? "Mực Bay · Đã đăng nhập học sinh"
+      : "Luyện gõ miễn phí · Kết quả khách chỉ lưu trên máy này"
     : examStatus;
   person = {};
   currentCode = "";
@@ -647,6 +658,7 @@ function route() {
     );
     return;
   }
+  if (page === "live" && online) return live.join();
   if (page === "arena" && online) {
     $("#status").textContent = "Mực Bay · Thi đấu";
     return arena.open();

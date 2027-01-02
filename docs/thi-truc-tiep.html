@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tổ chức thi gõ phím trực tiếp · Mực Bay</title>
+  <link rel="icon" href="logo.svg">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="live.css?v=15">
+  <style>
+    body{display:block;background:#f4f7ff;color:#14254a}
+    .guide{width:min(94%,990px);margin:auto;padding:24px 0 50px}
+    .guide h1{font-size:clamp(30px,5vw,48px);line-height:1.18;margin:30px 0 12px;letter-spacing:-.03em}
+    .guide p{line-height:1.65}
+    .guide section{margin-top:26px}
+    .guide article{background:white;padding:22px;border-radius:18px;border:1px solid #dce4f6}
+    .guide article h2{font-size:19px;margin-bottom:9px}
+    .guide article b{color:#254acf}
+    .guide .flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(265px,100%),1fr));gap:14px}
+    .guide #liveBoard{padding:clamp(15px,3vw,28px)}
+    .guide #livePrompt{font-size:23px}
+    .guide #raceClock{width:86px;font-size:32px}
+    .guide #scoreTable{margin-bottom:0}
+    .guide .formula{margin:15px 0;padding:13px 16px;border-left:4px solid #25c6b6;background:#edf9f9}
+    @media print{body{background:white;font-size:10pt}.guide{width:100%;padding:0}.guide a.btn{display:none}
+      .guide .flow{grid-template-columns:repeat(3,1fr)}.guide article{padding:10px}.guide section{margin-top:12px}
+      .guide #liveBoard{padding:12px;print-color-adjust:exact}.guide #scoreTable table{min-width:0;font-size:11pt}
+      .guide #scoreTable td,.guide #scoreTable th{padding:4px}.guide h1{font-size:23pt;margin:12px 0}
+      .guide article h2{font-size:13pt}.guide #livePrompt{font-size:14pt}.race-question{margin:8px 0;padding:8px}
+      .guide p{line-height:1.4}.guide article{break-inside:avoid}}
+  </style>
+</head>
+<body>
+  <div class="guide">
+    <div class="row between wrap">
+      <a class="brand" href="./"><img width="38" height="38" src="logo.svg" alt="">Mực Bay</a>
+      <div class="row wrap"><a class="btn light" href="./#live">Học sinh vào thi</a><a class="btn primary" href="./#teacher">Góc giáo viên</a></div>
+    </div>
+    <h1>Tổ chức thi gõ phím trực tiếp</h1>
+    <p>Chuẩn bị một máy kết nối màn hình lớn và một máy cho mỗi thí sinh. Nên chạy thử với vài máy để kiểm tra mạng, bộ gõ tiếng Việt và kích thước chữ trước khi đón cả lớp.</p>
+    <section class="flow">
+      <article><h2>01 · Soạn đề</h2><p>Vào <b>Thi trực tiếp → Tạo phòng trực tiếp</b>. Mỗi dòng là một câu. Có thể dùng 1–10 câu, mỗi câu tối đa 600 ký tự. Gợi ý chạy thử 3 câu, mỗi câu 90 giây.</p></article>
+      <article><h2>02 · Điểm danh</h2><p>Chọn <b>Mở phòng chờ</b> và bật toàn màn hình. Học sinh đăng nhập bằng mã HS riêng, chọn <b>Thi trực tiếp</b> và nhập mã phòng 7 ký tự. Đối chiếu số báo danh trước khi bắt đầu.</p></article>
+      <article><h2>03 · Điều hành</h2><p>Bấm <b>Bắt đầu</b> để đếm ngược 5 giây và khóa danh sách. Hết giờ hoặc khi tất cả đã nộp, chọn <b>Câu tiếp theo</b>. Chọn <b>Kết thúc thi</b> để chốt tổng điểm.</p></article>
+    </section>
+    <section id="liveBoard" class="projector">
+      <p class="live-tag">BẢNG CHIẾU MINH HỌA · DỮ LIỆU MẪU</p>
+      <div class="race-question"><div id="raceClock" style="--time:136deg">34</div>
+        <div class="grow"><h2 id="livePhase">Câu 2/3 · Tiếng Việt có dấu</h2>
+          <p id="livePrompt">Buổi sáng, nắng xuyên qua tán lá và trải dài trên sân trường.</p></div></div>
+      <h2>Xếp hạng trực tiếp</h2>
+      <div id="scoreTable"><table>
+        <thead><tr><th>Hạng</th><th>SBD</th><th>Thí sinh</th><th>Thời gian</th><th>Đúng</th><th>Câu này</th><th>Tổng</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>003</td><td>An</td><td>45,0s</td><td>100%</td><td>1.100</td><td>2.140</td></tr>
+          <tr><td>2</td><td>001</td><td>Minh</td><td>54,0s</td><td>100%</td><td>1.080</td><td>2.090</td></tr>
+          <tr><td>3</td><td>002</td><td>Hà</td><td>–</td><td>100%</td><td>Đang gõ</td><td>1.840</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+    <section><article>
+      <h2>Cách chấm một câu</h2>
+      <p>Ký tự phải đúng vị trí, kể cả dấu, chữ hoa và khoảng trắng. Điểm cơ bản bằng 1.000 nhân với tỷ lệ gõ đúng so với độ dài đề, rồi nhân với tỷ lệ đúng so với số ký tự đã gõ. Chưa gõ được điểm 0.</p>
+      <p class="formula"><b>Ví dụ</b> · Đề dài 100 ký tự, gõ 80 ký tự và đúng 72. Điểm cơ bản là 1.000 × 72/100 × 72/80 = <b>648 điểm</b>. Nếu gõ đúng hết đề sau 45 trong 90 giây, thí sinh được 1.000 + 200 × 45/90 = <b>1.100 điểm</b>.</p>
+      <p>Gõ đúng toàn câu sẽ tự nộp và được thưởng theo tỷ lệ thời gian còn lại. Từng phần điểm được làm tròn xuống. Có thể bấm <b>Nộp câu</b> khi chưa hoàn thành. Hết giờ, hệ thống dùng bản gõ gần nhất mà máy chủ đã nhận. Nếu mất kết nối, vào lại bằng cùng mã HS và mã phòng.</p>
+      <p>Tổng điểm cao hơn xếp trước. Nếu bằng điểm, xét tổng số ký tự đúng rồi đồng hạng. Chỉ chiếu số báo danh và tên gọi. Giữ kín mã đăng nhập của học sinh.</p>
+    </article></section>
+  </div>
+</body>
+</html>

@@ -17,7 +17,7 @@ await assert.rejects(admin("list"), /chưa được cấp/);
 await db.exec(`reset role; insert into mb.teachers values ('${uid}',true);set role authenticated`);
 await db.exec("set role authenticated");
 const rows = Array.from({ length: 7 }, (_, i) => ({
-  student: "A" + i,
+  student: "FBN0000" + i,
   fullname: "Bạn An " + i,
   class_name: "6A",
 }));
@@ -50,7 +50,7 @@ const student = (num, op, d = {}) =>
     op,
     JSON.stringify({
       id,
-      token: tokens[initial.players.find((x) => x.seed === num)?.student || "A6"],
+      token: tokens[initial.players.find((x) => x.seed === num)?.student || "FBN00006"],
       ...d,
     }),
   ]);
@@ -124,7 +124,7 @@ const creator = "00000000-0000-4000-a000-222222222222";
 const colleague = "00000000-0000-4000-a000-333333333333";
 await db.exec(`insert into auth.users(id) values ('${creator}'),('${colleague}');
   insert into mb.teachers(id) values ('${creator}'),('${colleague}');
-  insert into mb.connections(teacher, student, grade) values ('${creator}','A0','6A'),('${creator}','A1','6A');
+  insert into mb.connections(teacher, student, grade) values ('${creator}','FBN00000','6A'),('${creator}','FBN00001','6A');
   set test.caller='${creator}'; set role authenticated;`);
 await assert.rejects(teacher("delete", { id }), /quyền quản lý/);
 const members = await q("mb_roster('list','{}')");

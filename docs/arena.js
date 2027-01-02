@@ -73,7 +73,7 @@ const arena = (() => {
       frame(
         hero() +
           `<div class="sheet join stack"><h2>Vào giải của lớp</h2>
-     <p>Đăng nhập bằng họ tên, lớp và mã FBN để xem giải của em.</p>
+     <p>Đăng nhập bằng mã FBN để xem giải của em.</p>
      ${points}<div class="row wrap"><a class="btn primary grow" href="#student">Đăng nhập học sinh ${icon("arrow")}</a><button id="rules" class="light">Thể lệ</button></div></div>`,
       );
       $("#rules").onclick = help;

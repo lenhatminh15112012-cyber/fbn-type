@@ -39,16 +39,16 @@ Dòng **Em đang gõ** hiển thị chính xác những gì em nhập bên dư�
 
 ## Luyện tập tự do
 
-Sau khi đăng nhập, chọn **Luyện gõ** để tập tự do. Chọn tiếng Việt, không dấu hoặc tiếng Anh trong 30 giây, 60 giây, 2 phút hoặc 5 phút. Bật bộ gõ tiếng Việt trên thiết bị khi cần. Bàn phím ảo gợi ý phím cơ sở và ngón tay. Đồng hồ bắt đầu từ ký tự đầu tiên. WPM tính bằng số ký tự đúng mỗi phút chia 5.
+Từ trang chủ, chọn **Luyện tốc độ** hoặc **30 bài gõ 10 ngón**. Khách luyện miễn phí và lưu kết quả trên thiết bị. Để đồng bộ, xem tiến bộ cá nhân, nhận học phần và thi trực tuyến, hãy đăng nhập. Chọn tiếng Việt, không dấu hoặc tiếng Anh trong 30 giây, 60 giây, 2 phút hoặc 5 phút. Bật bộ gõ tiếng Việt trên thiết bị khi cần. Bàn phím ảo gợi ý phím cơ sở và ngón tay. Đồng hồ bắt đầu từ ký tự đầu tiên. WPM tính bằng số ký tự đúng mỗi phút chia 5.
 
 **Hành trình** có 6 chặng, mỗi chặng gồm 5 bài. Hoàn thành bài với độ chính xác từ 80%, 90% hoặc 98% để nhận 1, 2 hoặc 3 sao. Sau mỗi lượt, trang kết quả gợi ý một bài ôn theo nhóm lỗi thường gặp trong phần đã gõ sau khi sửa. Với lượt chính xác, trang gợi ý hoàn thành bài hoặc tăng dần tốc độ. Phần nhận xét được tính trên thiết bị, văn bản luyện gõ không gửi lên máy chủ.
 
 ## Góc học sinh
 
-1. Truy cập [Học sinh](https://lenhatminh15112012-cyber.github.io/fbn-type/#student) → **Đăng ký** và điền **Họ và tên, Lớp, Mã FBN**. Mã tự đăng ký gồm FBN và các chữ số, ví dụ FBN2000. Mã học sinh cũ vẫn dùng được. Nếu nhà trường đã thêm em vào danh sách, bỏ qua đăng ký. Mỗi mã HS chỉ dùng cho một học sinh trên toàn hệ thống.
-2. Chọn **Đăng nhập** và điền **Họ và tên, Lớp, Mã FBN**. Hệ thống kiểm tra cả ba thông tin, giữ nguyên dấu tiếng Việt, bỏ khoảng trắng thừa và không phân biệt chữ hoa, chữ thường. Các liên kết đến bài luyện, tiến bộ, phòng thi và giải đấu đều yêu cầu đăng nhập. Sau khi đăng nhập, em được đưa về đúng trang đã mở.
+1. Truy cập [Học sinh](https://lenhatminh15112012-cyber.github.io/fbn-type/#student) → **Đăng ký** và điền **Họ và tên, Lớp, Mã FBN**. Mã gồm FBN và đúng 5 chữ số, ví dụ FBN01234. Biểu mẫu tự viết hoa. Nếu trường đã cấp mã, bỏ qua bước đăng ký.
+2. Chọn **Đăng nhập** và nhập mã HS. Hệ thống tự lấy lớp và họ tên theo mã. Nếu mã cũ sai định dạng, quản trị viên xem nhãn **Mã mới** trong danh sách học sinh và gửi riêng mã thay thế cho em.
 3. Chọn **Học tiếp** để mở bài đầu tiên chưa đạt sao. [Tiến bộ](https://lenhatminh15112012-cyber.github.io/fbn-type/#progress) lưu số sao cao nhất từng bài và 30 lượt gần nhất. Nếu mất mạng, đăng nhập lại trên chính máy đó khi có mạng để đồng bộ.
-4. Giữ riêng mã FBN. Người biết mã, lớp và họ tên có thể xem và ghi thêm kết quả luyện tập. Điểm luyện tập được tách riêng khỏi điểm thi.
+4. Giữ riêng mã FBN. Người biết mã có thể đăng nhập thay em. Không công khai mã trên bảng điểm hay khi chia sẻ màn hình. Điểm luyện tập được tách riêng khỏi điểm thi.
 5. Chọn **Học sinh → Đăng xuất** khi nhường máy. Tải lại trang hoặc mở Quản trị hay Giáo viên cũng kết thúc phiên trên trang. Phiên đồng bộ có hiệu lực tối đa 8 giờ và được thay thế khi đăng nhập trên máy khác.
 
 ### Quản lý học sinh
@@ -74,9 +74,15 @@ Trong **Giải đấu**, chọn **Xóa giải** ở danh sách hoặc trong bả
 Đây là hoạt động thi đua trong lớp. Mã HS, họ tên và lớp có thể được người khác biết. Giáo viên nên giám sát trực tiếp khi cần xác nhận người thi và việc tự gõ. Máy chủ lưu các chỉ số thi đấu, không lưu câu trả lời của học sinh.
 
 
+## Thi trực tiếp trên màn hình lớn
+
+Xem [hướng dẫn tổ chức và bảng điểm mẫu](https://lenhatminh15112012-cyber.github.io/fbn-type/thi-truc-tiep.html). Giáo viên quản lý phòng do mình tạo. Quản trị viên quản lý phòng toàn trường. Học sinh đã đăng nhập vào [Thi trực tiếp](https://lenhatminh15112012-cyber.github.io/fbn-type/#live) bằng mã phòng riêng do người tổ chức cung cấp. Chỉ chia sẻ mã phòng với nhóm dự thi.
+
+Máy chủ chốt điểm theo thời gian nhận bài. Máy thí sinh gửi bản gõ tạm thời khi có thay đổi. Cơ sở dữ liệu chỉ lưu số liệu chấm điểm. Bảng chiếu dùng tên gọi và số báo danh, không hiển thị mã đăng nhập. Giới hạn phần mềm 200 thí sinh mỗi phòng không phải cam kết về tải. Hãy chạy thử trên mạng của trường trước khi tổ chức.
+
 ## Phòng thi trên lớp
 
-Học sinh mở liên kết do giáo viên gửi, đăng nhập bằng họ tên, lớp và mã FBN. Nếu chưa có tài khoản, học sinh có thể đăng ký ngay tại liên kết đó. Khi tự vào từ trang chủ, chọn **Vào thi** rồi nhập mã phòng.
+Học sinh mở liên kết do giáo viên gửi, đăng nhập bằng mã FBN. Nếu chưa có tài khoản, học sinh có thể đăng ký ngay tại liên kết đó. Khi tự vào từ trang chủ, chọn **Vào thi** rồi nhập mã phòng.
 
 Giáo viên đăng nhập ở **Góc giáo viên**, chọn một trong 30 bài mẫu hoặc dán đoạn văn, bài thơ, đặt lớp, thời gian và mở phòng. Trang kết quả cho biết ai đã bắt đầu, ai đã nộp và cho phép tải CSV.
 
@@ -139,6 +145,7 @@ npx playwright install chromium
 node tests/signup.cjs
 node tests/check.mjs
 node tests/arena.mjs
+node tests/live.mjs
 node tests/browser.cjs
 ```
 
